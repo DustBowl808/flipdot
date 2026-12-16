@@ -137,6 +137,8 @@ ENSEMBLE</textarea>
     <h2 data-i="t_quote">Citations</h2>
     <label class="ck"><input type="checkbox" id="qP" checked> <span data-i="qP">Présocratiques</span></label>
     <label class="ck"><input type="checkbox" id="qS" checked> <span data-i="qS">Stoïciens</span></label>
+    <label class="ck"><input type="checkbox" id="qF" checked> Mark Fisher</label>
+    <label class="ck"><input type="checkbox" id="qD" checked> Philip K. Dick</label>
     <div class="row"><input type="number" id="qSec" value="40" min="10" max="900" style="max-width:120px"><span data-i="qSec">secondes par citation</span><button class="btn pri" id="qGo" data-i="qGo">Une autre</button></div>
     <p class="note" id="qNow"></p>
     <p class="note" data-i="qNote">Tirage au hasard. Les citations longues défilent par pages, l'auteur à la fin. Traductions libres.</p>
@@ -190,7 +192,7 @@ fr:{
  issInfo:(n,d)=>n+" passage"+(n>1?"s":"")+" sur les 3 prochains jours avec ces réglages. Orbite du "+d+".",vis:"visible",
  geoNo:"Position refusée ou indisponible ici.",notOk:"Notifications activées.",notNo:"Notifications refusées par le navigateur.",notNa:"Notifications indisponibles ici. Elles marchent sur la version GitHub Pages.",
  nTitle:m=>"ISS au-dessus de toi"+(m?" dans "+m+" min":" maintenant"),nBody:(d,mx,v)=>"Apparaît au "+d+", hauteur max "+mx+"°"+(v?", visible à l'œil nu.":"."),
- qP:"Présocratiques",qS:"Stoïciens",qSec:"secondes par citation",qGo:"Une autre",qNote:"Tirage au hasard. Les citations longues défilent par pages, l'auteur à la fin. Traductions libres.",
+ qP:"Présocratiques",qS:"Stoïciens",qSec:"secondes par citation",qGo:"Une autre",qNote:"Tirage au hasard. Les citations longues défilent par pages, l'auteur à la fin. Grecs : traductions libres. Fisher et Dick : leurs idées reformulées, pas leurs phrases exactes, d'où la mention « d'après ».",after:"D'APRES",afterUI:"d'après ",
  rotSec:"secondes par écran",rotGo:"Lancer la rotation",rotStop:"Arrêter la rotation",
  dcL:"Couleur des points",c_jaune:"Jaune",c_blanc:"Blanc",c_vert:"Vert",c_orange:"Orange",spd:"Vitesse",
  footer:"Données en direct : Open-Meteo, api.nasa.gov, wheretheiss.at, orbite de l'ISS par CelesTrak.",
@@ -229,7 +231,7 @@ en:{
  issInfo:(n,d)=>n+" pass"+(n>1?"es":"")+" in the next 3 days with these settings. Orbit from "+d+".",vis:"visible",
  geoNo:"Location denied or unavailable here.",notOk:"Notifications on.",notNo:"The browser refused notifications.",notNa:"Notifications aren't available here. They work on the GitHub Pages version.",
  nTitle:m=>"ISS overhead"+(m?" in "+m+" min":" now"),nBody:(d,mx,v)=>"Rises in the "+d+", max height "+mx+"°"+(v?", visible to the naked eye.":"."),
- qP:"Presocratics",qS:"Stoics",qSec:"seconds per quote",qGo:"Another one",qNote:"Picked at random. Long quotes page through, with the author last. Free translations.",
+ qP:"Presocratics",qS:"Stoics",qSec:"seconds per quote",qGo:"Another one",qNote:"Picked at random. Long quotes page through, with the author last. Greeks: free translations. Fisher and Dick: their ideas rephrased, not their exact words, hence the word 'after'.",after:"AFTER",afterUI:"after ",
  rotSec:"seconds per screen",rotGo:"Start rotation",rotStop:"Stop rotation",
  dcL:"Dot colour",c_jaune:"Yellow",c_blanc:"White",c_vert:"Green",c_orange:"Orange",spd:"Speed",
  footer:"Live data: Open-Meteo, api.nasa.gov, wheretheiss.at, ISS orbit from CelesTrak.",
@@ -372,7 +374,7 @@ return P}
 function nasaFrame(){const P=nasaPages();return{lines:P.length?P[Math.floor(Date.now()/8000)%P.length]:['NASA',T('load')]}}
 
 /* quotes: [fr, en, author, school p=presocratic s=stoic]; own free translations */
-const AU={her:['Héraclite','Heraclitus'],par:['Parménide','Parmenides'],tha:['Thalès','Thales'],anx:['Anaximandre','Anaximander'],pyt:['Pythagore','Pythagoras'],dem:['Démocrite','Democritus'],xen:['Xénophane','Xenophanes'],emp:['Empédocle','Empedocles'],ana:['Anaxagore','Anaxagoras'],pro:['Protagoras','Protagoras'],epi:['Épictète','Epictetus'],sen:['Sénèque','Seneca'],mar:['Marc Aurèle','Marcus Aurelius'],zen:['Zénon de Citium','Zeno of Citium']};
+const AU={her:['Héraclite','Heraclitus'],par:['Parménide','Parmenides'],tha:['Thalès','Thales'],anx:['Anaximandre','Anaximander'],pyt:['Pythagore','Pythagoras'],dem:['Démocrite','Democritus'],xen:['Xénophane','Xenophanes'],emp:['Empédocle','Empedocles'],ana:['Anaxagore','Anaxagoras'],pro:['Protagoras','Protagoras'],epi:['Épictète','Epictetus'],sen:['Sénèque','Seneca'],mar:['Marc Aurèle','Marcus Aurelius'],zen:['Zénon de Citium','Zeno of Citium'],fis:['Mark Fisher','Mark Fisher'],pkd:['Philip K. Dick','Philip K. Dick']};
 const QUOTES=[
 ["On ne se baigne jamais deux fois dans le même fleuve.","You cannot step into the same river twice.",'her','p'],
 ["Tout s'écoule.","Everything flows.",'her','p'],
@@ -407,15 +409,31 @@ const QUOTES=[
 ["Supprime l'idée « on m'a fait du tort », et le tort disparaît.","Drop the thought 'I have been wronged', and the wrong is gone.",'mar','s'],
 ["Bientôt tu auras tout oublié, bientôt tous t'auront oublié.","Soon you will have forgotten everything; soon everyone will have forgotten you.",'mar','s'],
 ["Nous avons deux oreilles et une bouche pour écouter plus et parler moins.","We have two ears and one mouth so that we may listen more and speak less.",'zen','s'],
-["Vivre en accord avec la nature.","Live in agreement with nature.",'zen','s']
+["Vivre en accord avec la nature.","Live in agreement with nature.",'zen','s'],
+/* f = Mark Fisher, d = Philip K. Dick: paraphrases of their ideas in our own words, not quotations */
+["Le plus dur n'est pas de changer le monde, c'est d'arriver à l'imaginer autrement.","The hardest part is not changing the world but managing to imagine it otherwise.",'fis','f'],
+["Nous sommes hantés par des futurs qui ne sont jamais arrivés.","We are haunted by futures that never arrived.",'fis','f'],
+["Quand la culture ne fait que recycler le passé, l'avenir s'efface lentement.","When culture only recycles the past, the future slowly fades away.",'fis','f'],
+["Croire qu'on ne peut rien changer, c'est déjà une façon de ne rien changer.","Believing nothing can change is already a way of changing nothing.",'fis','f'],
+["La détresse qu'on dit privée a souvent des causes collectives.","Distress we call private often has collective causes.",'fis','f'],
+["On finit par travailler pour les indicateurs plutôt que pour le travail.","We end up working for the metrics instead of for the work.",'fis','f'],
+["L'inquiétant, c'est un vide là où il devrait y avoir quelqu'un.","The eerie is an absence where someone should be.",'fis','f'],
+["Ce qui est réel continue d'exister, que l'on y croie ou non.","What is real goes on existing whether or not you believe in it.",'pkd','d'],
+["Celui qui contrôle les mots contrôle ce que les gens tiennent pour vrai.","Whoever controls the words controls what people take to be true.",'pkd','d'],
+["C'est l'empathie, et non la biologie, qui fait l'humain.","Empathy, not biology, is what makes us human.",'pkd','d'],
+["Vivre dans un décor finit par faire de nous des figurants.","Living inside a stage set ends up turning us into extras.",'pkd','d'],
+["Laissées seules, les choses se changent en fatras.","Left alone, things turn into junk.",'pkd','d'],
+["Si l'on peut implanter tes souvenirs, qui es-tu vraiment ?","If your memories can be implanted, who are you really?",'pkd','d'],
+["Le monde que l'on voit n'est peut-être qu'une couche posée sur un autre.","The world we see may be only a layer laid over another one.",'pkd','d']
 ];
 let qi=-1,qT=0;
 const L1=()=>LANG==='en'?1:0,qText=q=>q[L1()],qAu=q=>AU[q[2]][L1()];
-function qPool(){const p=$('qP').checked,s=$('qS').checked;const ids=QUOTES.map((q,i)=>i).filter(i=>(p&&QUOTES[i][3]==='p')||(s&&QUOTES[i][3]==='s'));return ids.length?ids:QUOTES.map((q,i)=>i)}
-function paintQ(){if(qi<0)return;const q=QUOTES[qi];$('qNow').textContent=(LANG==='fr'?'« '+qText(q)+' »':'“'+qText(q)+'”')+' ('+qAu(q)+')'}
+const QG={p:'qP',s:'qS',f:'qF',d:'qD'},isPara=q=>q[3]==='f'||q[3]==='d';
+function qPool(){const ids=QUOTES.map((q,i)=>i).filter(i=>$(QG[QUOTES[i][3]]).checked);return ids.length?ids:QUOTES.map((q,i)=>i)}
+function paintQ(){if(qi<0)return;const q=QUOTES[qi];$('qNow').textContent=(LANG==='fr'?'« '+qText(q)+' »':'“'+qText(q)+'”')+' ('+(isPara(q)?T('afterUI'):'')+qAu(q)+')'}
 function qNext(){const ids=qPool().filter(i=>i!==qi);qi=ids[Math.floor(Math.random()*ids.length)]??qi;qT=Date.now();paintQ()}
 function shortAu(n){let s=n.replace(/ (de|of) .*/,'');if(s.length>14){const w=s.split(' ');s=w[0][0]+'. '+w[w.length-1]}return norm(s)}
-function qPages(){const q=QUOTES[qi],fd=mode==='fd',cols=fd?14:22,per=fd?3:5;const L=wrap(qText(q),cols,99),au=fd?shortAu(qAu(q)):norm('- '+qAu(q));const P=[];for(let i=0;i<L.length;i+=per)P.push(L.slice(i,i+per));const last=P[P.length-1];if(fd){if(last.length<3)last.push(au);else P.push([au])}else{if(last.length<5)last.push('');last.push(au)}return P}
+function qPages(){const q=QUOTES[qi],fd=mode==='fd',cols=fd?14:22,per=fd?3:5;const L=wrap(qText(q),cols,99),pa=isPara(q),aus=fd?(pa?[T('after'),shortAu(qAu(q))]:[shortAu(qAu(q))]):[norm((pa?T('after')+' ':'- ')+qAu(q))];const P=[];for(let i=0;i<L.length;i+=per)P.push(L.slice(i,i+per));const last=P[P.length-1],rows=fd?3:6;if(!fd&&last.length+aus.length<rows)last.push('');if(last.length+aus.length<=rows)last.push(...aus);else P.push(aus);return P}
 function quoteFrame(){if(qi<0)qNext();const pd=mode==='fd'?4500:7000;let P=qPages();if(Date.now()-qT>=Math.max((+$('qSec').value||40)*1000,P.length*pd+2000)){qNext();P=qPages()}return{lines:P[Math.min(P.length-1,Math.floor((Date.now()-qT)/pd))]}}
 
 /* ISS passes */
@@ -502,8 +520,7 @@ $('alTest').onclick=()=>{ensureAudio();const n=Date.now();testP={test:true,start
 
 /* quotes controls */
 $('qGo').onclick=()=>go('quote');
-$('qP').onchange=$('qS').onchange=()=>{store.set('qP',$('qP').checked);store.set('qS',$('qS').checked);if(cur==='quote')go('quote')};
-$('qP').checked=store.get('qP',true);$('qS').checked=store.get('qS',true);
+for(const id of Object.values(QG)){$(id).checked=store.get(id,true);$(id).onchange=()=>{store.set(id,$(id).checked);if(cur==='quote')go('quote')}}
 $('qSec').value=store.get('qSec',40);$('qSec').onchange=()=>store.set('qSec',+$('qSec').value||40);
 
 /* anims */
