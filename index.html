@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Flip dot</title>
-<meta name="claude:search" content="Simulateur de panneau mécanique dans le navigateur, en mode flip dot (grille de pastilles qui basculent) ou split-flap (palettes de lettres façon tableau de gare ou Vestaboard), avec bruit de clac synthétisé. On y affiche du texte libre, une horloge, la météo, des données NASA (astéroïdes, image du jour, ISS), des citations tirées au hasard de philosophes grecs présocratiques et stoïciens, et des animations comme le jeu de la vie ou un plasma. Boîtier noir, points jaunes, plein écran pour une TV.">
+<meta name="claude:search" content="Simulateur de panneau mécanique dans le navigateur, en français ou en anglais, en mode flip dot (grille de pastilles qui basculent) ou split-flap (palettes de lettres façon tableau de gare ou Vestaboard), avec bruit de clac synthétisé. Affiche texte libre, horloge, météo, données NASA, passages de l'ISS avec alerte, citations de philosophes grecs présocratiques et stoïciens, et animations comme le jeu de la vie. Boîtier noir, points jaunes, plein écran pour une TV.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -29,9 +29,9 @@ a{color:var(--acc)}
 <style>
 header{padding-top:26px;padding-bottom:16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
 header h1{font-size:clamp(36px,6vw,52px);color:var(--acc)}
-header p{margin:0;color:var(--mute)}
+header p{margin:0;color:var(--mute);flex:1 1 300px}
 </style>
-<header class="w"><h1>Flip dot</h1><p>Un panneau mécanique dans le navigateur : des points qui basculent ou des palettes qui claquent.</p></header>
+<header class="w"><h1>Flip dot</h1><p data-i="sub">Un panneau mécanique dans le navigateur : des points qui basculent ou des palettes qui claquent.</p></header>
 
 <style>
 #hs{background:#090909;border-radius:16px;padding:clamp(10px,2.2vw,24px);box-shadow:inset 0 0 0 1px #2a2a2a,0 24px 60px rgba(0,0,0,.55)}
@@ -45,12 +45,13 @@ header p{margin:0;color:var(--mute)}
 #st{color:var(--mute);font-size:14px;flex:1 1 220px;text-align:end}
 </style>
 <section class="w">
-  <div id="hs"><canvas id="cv" aria-label="Panneau d'affichage"></canvas></div>
+  <div id="hs"><canvas id="cv" data-ia="board" aria-label="Panneau d'affichage"></canvas></div>
   <div class="bar">
-    <div class="seg" role="group" aria-label="Type de panneau"><button id="mFD" aria-pressed="true">Flip dot</button><button id="mSF" aria-pressed="false">Split-flap</button></div>
+    <div class="seg" role="group" data-ia="boardType" aria-label="Type de panneau"><button id="mFD" aria-pressed="true">Flip dot</button><button id="mSF" aria-pressed="false">Split-flap</button></div>
+    <div class="seg" role="group" data-ia="langL" aria-label="Langue"><button id="lFR" aria-pressed="true" lang="fr">FR</button><button id="lEN" aria-pressed="false" lang="en">EN</button></div>
     <button class="btn" id="snd" aria-pressed="true">Son activé</button>
-    <button class="btn" id="fs">Plein écran</button>
-    <span id="st">Touchez la page pour activer le son.</span>
+    <button class="btn" id="fs" data-i="fs">Plein écran</button>
+    <span id="st" data-i="st0">Touchez la page pour activer le son.</span>
   </div>
 </section>
 
@@ -74,76 +75,185 @@ textarea{font-family:"Barlow Condensed",sans-serif;font-size:22px;text-transform
 .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;padding:20px 0 8px;border-top:1px solid var(--line)}
 .set label{display:block;font-weight:600;margin-bottom:6px}
 .set input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.pl{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
+.pl li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:4px 12px;background:var(--panel);border-radius:10px;padding:10px 14px;box-shadow:inset 0 0 0 1px var(--line)}
+.pl b{font-family:"Barlow Condensed",sans-serif;font-size:20px;font-weight:700}
+.pl .vis{color:var(--acc);font-weight:600}
+.pl li.next{box-shadow:inset 0 0 0 2px var(--acc)}
+@media(max-width:600px){.pl li{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.coords{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.coords label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.coords input{max-width:150px}
 </style>
 <section class="w ctl">
   <div class="tabs" role="tablist" id="tabs"></div>
 
   <div class="pn" data-p="text">
-    <h2>Texte libre</h2>
+    <h2 data-i="h_text">Texte libre</h2>
     <textarea id="tx" rows="3" aria-label="Message">ON SE FAIT
 UN FLIP DOT
 ENSEMBLE</textarea>
     <div class="row" id="pre"></div>
-    <div class="row"><button class="btn pri" id="txGo">Afficher</button><span class="note" style="margin:0">Flip dot : 3 lignes de 14 caractères. Split-flap : 6 lignes de 22. Accents retirés, majuscules seulement.</span></div>
+    <div class="row"><button class="btn pri" id="txGo" data-i="txGo">Afficher</button><span class="note" style="margin:0" data-i="txNote">Flip dot : 3 lignes de 14 caractères. Split-flap : 6 lignes de 22. Accents retirés, majuscules seulement.</span></div>
   </div>
 
   <div class="pn" data-p="clock">
-    <h2>Horloge</h2>
-    <label class="ck"><input type="checkbox" id="blink" checked> Deux-points qui clignotent (flip dot)</label>
-    <label class="ck"><input type="checkbox" id="secs"> Secondes (split-flap)</label>
+    <h2 data-i="t_clock">Horloge</h2>
+    <label class="ck"><input type="checkbox" id="blink" checked> <span data-i="blink">Deux-points qui clignotent (flip dot)</span></label>
+    <label class="ck"><input type="checkbox" id="secs"> <span data-i="secs">Secondes (split-flap)</span></label>
   </div>
 
   <div class="pn" data-p="meteo">
-    <h2>Météo</h2>
-    <div class="row"><select id="city" aria-label="Ville"></select><button class="btn" id="metGo">Actualiser</button></div>
-    <p class="note">Température, ciel, min/max et vent, via Open-Meteo (sans clé). Mise à jour toutes les 10 minutes.</p>
+    <h2 data-i="t_meteo">Météo</h2>
+    <div class="row"><select id="city" data-ia="city" aria-label="Ville"></select><button class="btn" id="metGo" data-i="refresh">Actualiser</button></div>
+    <p class="note" data-i="metNote">Température, ciel, min/max et vent, via Open-Meteo (sans clé). Mise à jour toutes les 10 minutes.</p>
   </div>
 
   <div class="pn" data-p="nasa">
     <h2>NASA</h2>
-    <div class="row"><input type="text" id="key" value="DEMO_KEY" aria-label="Clé API NASA" autocomplete="off" spellcheck="false"><button class="btn" id="nasaGo">Actualiser</button></div>
-    <p class="note">Défile entre l'image du jour (APOD), les astéroïdes qui passent aujourd'hui, le plus proche, et la position de l'ISS. DEMO_KEY est limitée à 30 appels par heure : une clé gratuite s'obtient sur <a href="https://api.nasa.gov/" target="_blank" rel="noopener">api.nasa.gov</a>.</p>
+    <div class="row"><input type="text" id="key" value="DEMO_KEY" data-ia="nasaKey" aria-label="Clé API NASA" autocomplete="off" spellcheck="false"><button class="btn" id="nasaGo" data-i="refresh">Actualiser</button></div>
+    <p class="note" data-ih="nasaNote">Défile entre l'image du jour (APOD), les astéroïdes qui passent aujourd'hui, le plus proche, et la position de l'ISS.</p>
+  </div>
+
+  <div class="pn" data-p="iss">
+    <h2 data-i="h_iss">Passages de l'ISS</h2>
+    <div class="row"><select id="obsSel" data-ia="obsL" aria-label="Lieu d'observation"></select><button class="btn" id="geo" data-i="geo">Ma position</button></div>
+    <div class="coords"><label>Latitude<input type="number" id="obsLat" step="0.001"></label><label>Longitude<input type="number" id="obsLon" step="0.001"></label></div>
+    <div class="row">
+      <label class="ck"><input type="checkbox" id="alOn" checked> <span data-i="alOn">Alerte activée</span></label>
+      <label class="ck"><input type="checkbox" id="alVis"> <span data-i="alVis">Seulement les passages visibles à l'œil nu</span></label>
+    </div>
+    <div class="row">
+      <label><span data-i="warn">Prévenir</span> <input type="number" id="alLead" value="5" min="1" max="60" style="width:80px"> <span data-i="before">min avant</span></label>
+      <label><span data-i="minH">Hauteur mini</span> <select id="alMin" style="width:auto"><option>10</option><option selected>20</option><option>30</option><option>45</option></select> °</label>
+    </div>
+    <div class="row"><button class="btn" id="notif" data-i="notif">Notifications du navigateur</button><button class="btn" id="alTest" data-i="alTest">Tester l'alerte</button></div>
+    <p class="note" id="issInfo" data-i="issCalc">Calcul des passages…</p>
+    <ul class="pl" id="passes"></ul>
+    <p class="note" data-i="issNote">Calculé ici à partir de l'orbite publiée par CelesTrak.</p>
   </div>
 
   <div class="pn" data-p="quote">
-    <h2>Citations</h2>
-    <label class="ck"><input type="checkbox" id="qP" checked> Présocratiques</label>
-    <label class="ck"><input type="checkbox" id="qS" checked> Stoïciens</label>
-    <div class="row"><input type="number" id="qSec" value="40" min="10" max="900" aria-label="Secondes par citation" style="max-width:120px"><span>secondes par citation</span><button class="btn pri" id="qGo">Une autre</button></div>
+    <h2 data-i="t_quote">Citations</h2>
+    <label class="ck"><input type="checkbox" id="qP" checked> <span data-i="qP">Présocratiques</span></label>
+    <label class="ck"><input type="checkbox" id="qS" checked> <span data-i="qS">Stoïciens</span></label>
+    <div class="row"><input type="number" id="qSec" value="40" min="10" max="900" style="max-width:120px"><span data-i="qSec">secondes par citation</span><button class="btn pri" id="qGo" data-i="qGo">Une autre</button></div>
     <p class="note" id="qNow"></p>
-    <p class="note">Tirage au hasard. Les citations longues défilent par pages, l'auteur à la fin. Traductions libres en français.</p>
+    <p class="note" data-i="qNote">Tirage au hasard. Les citations longues défilent par pages, l'auteur à la fin. Traductions libres.</p>
   </div>
 
   <div class="pn" data-p="anim">
-    <h2>Animations</h2>
+    <h2 data-i="t_anim">Animations</h2>
     <div class="anims" id="anims"></div>
   </div>
 
   <div class="pn" data-p="rot">
-    <h2>Rotation</h2>
+    <h2 data-i="t_rot">Rotation</h2>
     <div id="rotList"></div>
-    <div class="row"><input type="number" id="rotS" value="20" min="5" max="600" aria-label="Secondes par écran" style="max-width:120px"><span>secondes par écran</span><button class="btn pri" id="rotGo">Lancer la rotation</button></div>
+    <div class="row"><input type="number" id="rotS" value="20" min="5" max="600" style="max-width:120px"><span data-i="rotSec">secondes par écran</span><button class="btn pri" id="rotGo">Lancer la rotation</button></div>
   </div>
 
   <div class="set">
-    <div><label for="dc">Couleur des points</label><select id="dc"><option value="jaune">Jaune</option><option value="blanc">Blanc</option><option value="vert">Vert</option><option value="orange">Orange</option></select></div>
-    <div><label for="spd">Vitesse</label><input type="range" id="spd" min="0.4" max="2.5" step="0.1" value="1"></div>
+    <div><label for="dc" data-i="dcL">Couleur des points</label><select id="dc"><option value="jaune" data-i="c_jaune">Jaune</option><option value="blanc" data-i="c_blanc">Blanc</option><option value="vert" data-i="c_vert">Vert</option><option value="orange" data-i="c_orange">Orange</option></select></div>
+    <div><label for="spd" data-i="spd">Vitesse</label><input type="range" id="spd" min="0.4" max="2.5" step="0.1" value="1"></div>
     <div><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></div>
   </div>
 </section>
 
 <style>footer{padding:20px 20px 40px;color:var(--mute);font-size:14px}</style>
-<footer class="w">Données en direct : Open-Meteo, api.nasa.gov, wheretheiss.at. Quand la page ne peut pas joindre ces services, la NASA bascule sur une copie de secours des astéroïdes du 16/10/2026, signalée sous le panneau.</footer>
+<footer class="w" data-i="footer">Données en direct : Open-Meteo, api.nasa.gov, wheretheiss.at, orbite de l'ISS par CelesTrak.</footer>
 
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('flipdot.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('flipdot.'+k,JSON.stringify(v))}catch(e){}}};
 const status=m=>{$('st').textContent=m};
 const fmt2=n=>String(n).padStart(2,'0');
-const JOURS=['DIMANCHE','LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI'];
-const MOIS=['JANVIER','FEVRIER','MARS','AVRIL','MAI','JUIN','JUILLET','AOUT','SEPTEMBRE','OCTOBRE','NOVEMBRE','DECEMBRE'];
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+fmt2(d.getMonth()+1)+'-'+fmt2(d.getDate())};
+
+/* language */
+let LANG=store.get('lang',(navigator.language||'fr').toLowerCase().startsWith('fr')?'fr':'en');if(LANG!=='fr'&&LANG!=='en')LANG='fr';
+const I={
+fr:{
+ sub:"Un panneau mécanique dans le navigateur : des points qui basculent ou des palettes qui claquent.",board:"Panneau d'affichage",boardType:"Type de panneau",langL:"Langue",
+ sndOn:"Son activé",sndOff:"Son coupé",fs:"Plein écran",st0:"Touchez la page pour activer le son.",sndReady:"Son prêt.",fsNo:"Le plein écran est bloqué ici.",
+ t_text:"Texte",t_clock:"Horloge",t_meteo:"Météo",t_nasa:"NASA",t_iss:"ISS",t_quote:"Citations",t_anim:"Animations",t_rot:"Rotation",
+ h_text:"Texte libre",txGo:"Afficher",txNote:"Flip dot : 3 lignes de 14 caractères. Split-flap : 6 lignes de 22. Accents retirés, majuscules seulement.",
+ blink:"Deux-points qui clignotent (flip dot)",secs:"Secondes (split-flap)",
+ city:"Ville",refresh:"Actualiser",metNote:"Température, ciel, min/max et vent, via Open-Meteo (sans clé). Mise à jour toutes les 10 minutes.",
+ nasaKey:"Clé API NASA",nasaNote:"Défile entre l'image du jour (APOD), les astéroïdes qui passent aujourd'hui, le plus proche, et la position de l'ISS. DEMO_KEY est limitée à 30 appels par heure : une clé gratuite s'obtient sur <a href=\"https://api.nasa.gov/\" target=\"_blank\" rel=\"noopener\">api.nasa.gov</a>.",
+ h_iss:"Passages de l'ISS",obsL:"Lieu d'observation",geo:"Ma position",custom:"Position personnalisée",alOn:"Alerte activée",alVis:"Seulement les passages visibles à l'œil nu",warn:"Prévenir",before:"min avant",minH:"Hauteur mini",
+ notif:"Notifications du navigateur",alTest:"Tester l'alerte",issCalc:"Calcul des passages…",
+ issNote:"Calculé ici à partir de l'orbite publiée par CelesTrak (précision d'environ une minute). Visible à l'œil nu : ISS éclairée par le soleil, ciel noir chez toi, plus de 10° au-dessus de l'horizon. L'alerte prend le panneau, sonne et envoie une notification, tant que la page reste ouverte.",
+ issNoLib:"Le module de calcul orbital n'a pas pu se charger.",issBad:"Latitude ou longitude invalide.",
+ issInfo:(n,d)=>n+" passage"+(n>1?"s":"")+" sur les 3 prochains jours avec ces réglages. Orbite du "+d+".",vis:"visible",
+ geoNo:"Position refusée ou indisponible ici.",notOk:"Notifications activées.",notNo:"Notifications refusées par le navigateur.",notNa:"Notifications indisponibles ici. Elles marchent sur la version GitHub Pages.",
+ nTitle:m=>"ISS au-dessus de toi"+(m?" dans "+m+" min":" maintenant"),nBody:(d,mx,v)=>"Apparaît au "+d+", hauteur max "+mx+"°"+(v?", visible à l'œil nu.":"."),
+ qP:"Présocratiques",qS:"Stoïciens",qSec:"secondes par citation",qGo:"Une autre",qNote:"Tirage au hasard. Les citations longues défilent par pages, l'auteur à la fin. Traductions libres.",
+ rotSec:"secondes par écran",rotGo:"Lancer la rotation",rotStop:"Arrêter la rotation",
+ dcL:"Couleur des points",c_jaune:"Jaune",c_blanc:"Blanc",c_vert:"Vert",c_orange:"Orange",spd:"Vitesse",
+ footer:"Données en direct : Open-Meteo, api.nasa.gov, wheretheiss.at, orbite de l'ISS par CelesTrak.",
+ metLive:"Météo en direct (Open-Meteo).",metOff:"Météo indisponible : la page ne peut pas joindre Open-Meteo ici.",
+ nasaSt:(live,iss)=>live?"NASA en direct"+(iss?" · ISS en direct.":"."):"NASA hors ligne ici : astéroïdes du 16/10/2026 (copie de secours)."+(iss?"":" ISS indisponible."),
+ anims:{vague:"Vagues",plasma:"Plasma",spirale:"Spirale",pluie:"Pluie",scanner:"Scanner",vie:"Jeu de la vie",etoiles:"Étoiles"},
+ pre:["BONJOUR","CAFE PRET","ON EST OUVERT","BON ANNIVERSAIRE","JOYEUX NOEL","BONNE ANNEE 2027"],
+ defText:"ON SE FAIT\nUN FLIP DOT\nENSEMBLE",locale:"fr-FR",
+ days:["DIMANCHE","LUNDI","MARDI","MERCREDI","JEUDI","VENDREDI","SAMEDI"],months:["JANVIER","FEVRIER","MARS","AVRIL","MAI","JUIN","JUILLET","AOUT","SEPTEMBRE","OCTOBRE","NOVEMBRE","DECEMBRE"],
+ longDate:(d,m,y)=>d+" "+m+" "+y,ddmm:s=>s.slice(8)+"/"+s.slice(5,7),
+ load:"CHARGEMENT...",off:"HORS LIGNE",
+ sky:["CIEL CLAIR","PEU NUAGEUX","NUAGEUX","COUVERT","BROUILLARD","BRUINE","PLUIE","NEIGE","AVERSES","ORAGE"],
+ metSF:(c,t,d,mn,mx,w)=>["METEO "+c,t+"° "+d,"MIN "+mn+"° MAX "+mx+"°","VENT "+w+" KM/H"],
+ apod:(fd,d,t)=>fd?["APOD "+d,t]:["NASA - IMAGE DU JOUR",d,t],
+ neo:(fd,n,hz,dt)=>fd?["ASTEROIDES",n+" LE "+dt,hz+" A SURVEILLER"]:["NASA - ASTEROIDES",n+" PASSAGES LE "+dt,hz+" POTENTIELLEMENT","DANGEREUX"],
+ near:(fd,nm,km,d)=>fd?["PLUS PROCHE",nm,km+" M KM"]:["ASTEROIDE LE PLUS PROCHE",nm,km+" MILLIONS DE KM","ENV. "+d+" M DE LARGE"],
+ issLive:["STATION SPATIALE","INTERNATIONALE"],
+ dir:["N","NE","E","SE","S","SO","O","NO"],dirL:["NORD","NORD-EST","EST","SUD-EST","SUD","SUD-OUEST","OUEST","NORD-OUEST"],
+ calc:"CALCUL...",noPass:["ISS","AUCUN PASSAGE","SOUS 3 JOURS"],visB:"VISIBLE A L'OEIL NU",novisB:"NON VISIBLE",
+ next:(fd,j,dn,hm,mx,dm,ds,de,v)=>fd?["PROCHAIN ISS",j.slice(0,3)+" "+hm,"MAX "+mx+" "+dm]:["PROCHAIN PASSAGE ISS",j+" "+dn+" A "+hm,"DE "+ds,"VERS "+de,"HAUTEUR MAX "+mx,v],
+ soon:(fd,m,ds,dsl,mx,v)=>fd?["ISS DANS "+m+" MIN","DEPUIS "+ds,"MAX "+mx]:["ALERTE ISS","PASSAGE DANS "+m+" MIN","APPARAIT AU "+dsl,"HAUTEUR MAX "+mx,v],
+ now:(fd,d,dl,h,de,del,v)=>fd?["ISS LA-HAUT",d+" "+h,"VERS "+de]:["L'ISS PASSE AU-DESSUS","REGARDE AU "+dl,"HAUTEUR "+h,"DISPARAIT AU "+del,v]
+},
+en:{
+ sub:"A mechanical display in your browser: dots that flip or flaps that clack.",board:"Display board",boardType:"Board type",langL:"Language",
+ sndOn:"Sound on",sndOff:"Sound off",fs:"Full screen",st0:"Tap the page to turn on sound.",sndReady:"Sound ready.",fsNo:"Full screen is blocked here.",
+ t_text:"Text",t_clock:"Clock",t_meteo:"Weather",t_nasa:"NASA",t_iss:"ISS",t_quote:"Quotes",t_anim:"Animations",t_rot:"Rotation",
+ h_text:"Free text",txGo:"Show",txNote:"Flip dot: 3 lines of 14 characters. Split-flap: 6 lines of 22. Capitals only, accents removed.",
+ blink:"Blinking colon (flip dot)",secs:"Seconds (split-flap)",
+ city:"City",refresh:"Refresh",metNote:"Temperature, sky, low/high and wind from Open-Meteo (no key needed). Updated every 10 minutes.",
+ nasaKey:"NASA API key",nasaNote:"Cycles through the picture of the day (APOD), today's asteroid flybys, the closest one, and the ISS position. DEMO_KEY is limited to 30 calls an hour: get a free key at <a href=\"https://api.nasa.gov/\" target=\"_blank\" rel=\"noopener\">api.nasa.gov</a>.",
+ h_iss:"ISS passes",obsL:"Observing location",geo:"My location",custom:"Custom location",alOn:"Alert on",alVis:"Only passes visible to the naked eye",warn:"Warn me",before:"min before",minH:"Min. height",
+ notif:"Browser notifications",alTest:"Test the alert",issCalc:"Computing passes…",
+ issNote:"Computed here from the orbit published by CelesTrak (accurate to about a minute). Naked-eye visible: the ISS is sunlit, your sky is dark, and it is more than 10° above the horizon. The alert takes over the board, chimes and sends a notification, as long as the page stays open.",
+ issNoLib:"The orbit library could not load.",issBad:"Invalid latitude or longitude.",
+ issInfo:(n,d)=>n+" pass"+(n>1?"es":"")+" in the next 3 days with these settings. Orbit from "+d+".",vis:"visible",
+ geoNo:"Location denied or unavailable here.",notOk:"Notifications on.",notNo:"The browser refused notifications.",notNa:"Notifications aren't available here. They work on the GitHub Pages version.",
+ nTitle:m=>"ISS overhead"+(m?" in "+m+" min":" now"),nBody:(d,mx,v)=>"Rises in the "+d+", max height "+mx+"°"+(v?", visible to the naked eye.":"."),
+ qP:"Presocratics",qS:"Stoics",qSec:"seconds per quote",qGo:"Another one",qNote:"Picked at random. Long quotes page through, with the author last. Free translations.",
+ rotSec:"seconds per screen",rotGo:"Start rotation",rotStop:"Stop rotation",
+ dcL:"Dot colour",c_jaune:"Yellow",c_blanc:"White",c_vert:"Green",c_orange:"Orange",spd:"Speed",
+ footer:"Live data: Open-Meteo, api.nasa.gov, wheretheiss.at, ISS orbit from CelesTrak.",
+ metLive:"Live weather (Open-Meteo).",metOff:"Weather unavailable: the page can't reach Open-Meteo here.",
+ nasaSt:(live,iss)=>live?"Live NASA data"+(iss?" · live ISS.":"."):"NASA offline here: asteroids from 16/10/2026 (backup copy)."+(iss?"":" ISS unavailable."),
+ anims:{vague:"Waves",plasma:"Plasma",spirale:"Spiral",pluie:"Rain",scanner:"Scanner",vie:"Game of Life",etoiles:"Stars"},
+ pre:["HELLO","COFFEE IS READY","WE ARE OPEN","HAPPY BIRTHDAY","MERRY CHRISTMAS","HAPPY NEW YEAR 2027"],
+ defText:"LET'S BUILD\nA FLIP DOT\nTOGETHER",locale:"en-GB",
+ days:["SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"],months:["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"],
+ longDate:(d,m,y)=>m+" "+d+" "+y,ddmm:s=>s.slice(5,7)+"/"+s.slice(8),
+ load:"LOADING...",off:"OFFLINE",
+ sky:["CLEAR SKY","MOSTLY CLEAR","PARTLY CLOUDY","OVERCAST","FOG","DRIZZLE","RAIN","SNOW","SHOWERS","STORM"],
+ metSF:(c,t,d,mn,mx,w)=>["WEATHER "+c,t+"° "+d,"LOW "+mn+"° HIGH "+mx+"°","WIND "+w+" KM/H"],
+ apod:(fd,d,t)=>fd?["APOD "+d,t]:["NASA - APOD",d,t],
+ neo:(fd,n,hz,dt)=>fd?["ASTEROIDS",n+" ON "+dt,hz+" TO WATCH"]:["NASA - ASTEROIDS",n+" FLYBYS ON "+dt,hz+" POTENTIALLY","HAZARDOUS"],
+ near:(fd,nm,km,d)=>fd?["CLOSEST",nm,km+" M KM"]:["CLOSEST ASTEROID",nm,km+" MILLION KM","ABOUT "+d+" M WIDE"],
+ issLive:["INTERNATIONAL","SPACE STATION"],
+ dir:["N","NE","E","SE","S","SW","W","NW"],dirL:["NORTH","NORTH-EAST","EAST","SOUTH-EAST","SOUTH","SOUTH-WEST","WEST","NORTH-WEST"],
+ calc:"COMPUTING...",noPass:["ISS","NO PASS","IN 3 DAYS"],visB:"NAKED-EYE VISIBLE",novisB:"NOT VISIBLE",
+ next:(fd,j,dn,hm,mx,dm,ds,de,v)=>fd?["NEXT ISS",j.slice(0,3)+" "+hm,"MAX "+mx+" "+dm]:["NEXT ISS PASS",j+" "+dn+" AT "+hm,"FROM THE "+ds,"TO THE "+de,"MAX HEIGHT "+mx,v],
+ soon:(fd,m,ds,dsl,mx,v)=>fd?["ISS IN "+m+" MIN","FROM "+ds,"MAX "+mx]:["ISS ALERT","PASS IN "+m+" MIN","FROM THE "+dsl,"MAX HEIGHT "+mx,v],
+ now:(fd,d,dl,h,de,del,v)=>fd?["ISS OVERHEAD",d+" "+h,"TO "+de]:["ISS IS OVERHEAD","LOOK "+dl,"HEIGHT "+h,"HEADING "+del,v]
+}};
+const T=k=>I[LANG][k];
 
 /* 5x7 font, column bytes, bit 0 = top */
 const FCH=" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ°";
@@ -161,7 +271,7 @@ function wrap(text,cols,rows){const out=[];for(const para of norm(text).split('\
 let ac=null,nb=null,soundOn=store.get('snd',true),vol=+store.get('vol',0.6),speed=+store.get('spd',1);
 function ensureAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();const len=Math.floor(ac.sampleRate*.028);nb=ac.createBuffer(1,len,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4)}catch(e){ac=null}}
 function click(delay,amt,freq){if(!soundOn||!ac||ac.state!=='running'||vol<=0)return;try{const t=ac.currentTime+delay;const s=ac.createBufferSource();s.buffer=nb;s.playbackRate.value=.8+Math.random()*.5;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=freq*(.8+Math.random()*.4);f.Q.value=1.1;const g=ac.createGain();g.gain.value=Math.min(1,amt)*vol;s.connect(f);f.connect(g);g.connect(ac.destination);s.start(t)}catch(e){}}
-document.addEventListener('pointerdown',()=>{ensureAudio();if(ac&&ac.state!=='running')ac.resume().then(()=>{if($('st').textContent.startsWith('Touchez'))status('Son prêt.')}).catch(()=>{})});
+document.addEventListener('pointerdown',()=>{ensureAudio();if(ac&&ac.state!=='running')ac.resume().then(()=>{if($('st').textContent===T('st0'))status(T('sndReady'))}).catch(()=>{})});
 
 /* canvas */
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -209,35 +319,35 @@ let lw=0;const ro=new ResizeObserver(()=>{const w=cv.clientWidth;if(Math.abs(w-l
 /* animations */
 function F(W,H,f){const a=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)a[y*W+x]=+f(x,y);return a}
 const ANIMS={
- vague:{n:'Vagues',make:(W,H)=>({next:t=>F(W,H,(x,y)=>Math.abs(y/H-.5-.3*Math.sin(x/W*Math.PI*3+t*2.4))*H<Math.max(.6,H*.08))})},
- plasma:{n:'Plasma',make:(W,H,A)=>({next:t=>F(W,H,(x,y)=>{const X=x/W*16,Y=y/H*16*A;return(Math.sin(X+t)+Math.sin(Y*1.3+t*1.3)+Math.sin((X+Y)*.7+t*.7)+Math.sin(Math.hypot(X-8,Y-8*A)*1.2-t*1.5))/8+.5})})},
- spirale:{n:'Spirale',make:(W,H,A)=>({next:t=>F(W,H,(x,y)=>{const X=(x+.5)/W-.5,Y=((y+.5)/H-.5)*A;return Math.sin(Math.atan2(Y,X)*2+Math.hypot(X,Y)*30-t*3)>.3})})},
- pluie:{n:'Pluie',make:(W,H)=>{const sp=Array.from({length:W},()=>.35+Math.random()*.8),ph=Array.from({length:W},()=>Math.random()*1.5);return{next:t=>F(W,H,(x,y)=>{const hd=((t*sp[x]+ph[x])%1.5)*H;return y<=hd&&y>hd-Math.max(1.2,H*.35)})}}},
- scanner:{n:'Scanner',make:(W,H)=>({next:t=>{const p=(Math.sin(t*1.6)*.5+.5)*(W-1);return F(W,H,x=>Math.abs(x-p)<Math.max(.6,W*.025))}})},
- vie:{n:'Jeu de la vie',make:(W,H)=>{let g=new Uint8Array(W*H),prev='',gen=0;const seed=()=>{for(let i=0;i<g.length;i++)g[i]=Math.random()<.3?1:0;gen=0;prev=''};seed();return{next:()=>{const n=new Uint8Array(W*H);let alive=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let c=0;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++)if(dx||dy)c+=g[((y+dy+H)%H)*W+(x+dx+W)%W];const i=y*W+x;n[i]=(c===3||(c===2&&g[i]))?1:0;alive+=n[i]}const k=n.join(''),gk=g.join('');if(alive<4||k===prev||k===gk||++gen>400)seed();else{prev=gk;g=n}return Float32Array.from(g)}}}},
- etoiles:{n:'Étoiles',make:(W,H)=>({next:()=>F(W,H,()=>Math.random()<.045)})}
+ vague:(W,H)=>({next:t=>F(W,H,(x,y)=>Math.abs(y/H-.5-.3*Math.sin(x/W*Math.PI*3+t*2.4))*H<Math.max(.6,H*.08))}),
+ plasma:(W,H,A)=>({next:t=>F(W,H,(x,y)=>{const X=x/W*16,Y=y/H*16*A;return(Math.sin(X+t)+Math.sin(Y*1.3+t*1.3)+Math.sin((X+Y)*.7+t*.7)+Math.sin(Math.hypot(X-8,Y-8*A)*1.2-t*1.5))/8+.5})}),
+ spirale:(W,H,A)=>({next:t=>F(W,H,(x,y)=>{const X=(x+.5)/W-.5,Y=((y+.5)/H-.5)*A;return Math.sin(Math.atan2(Y,X)*2+Math.hypot(X,Y)*30-t*3)>.3})}),
+ pluie:(W,H)=>{const sp=Array.from({length:W},()=>.35+Math.random()*.8),ph=Array.from({length:W},()=>Math.random()*1.5);return{next:t=>F(W,H,(x,y)=>{const hd=((t*sp[x]+ph[x])%1.5)*H;return y<=hd&&y>hd-Math.max(1.2,H*.35)})}},
+ scanner:(W,H)=>({next:t=>{const p=(Math.sin(t*1.6)*.5+.5)*(W-1);return F(W,H,x=>Math.abs(x-p)<Math.max(.6,W*.025))}}),
+ vie:(W,H)=>{let g=new Uint8Array(W*H),prev='',gen=0;const seed=()=>{for(let i=0;i<g.length;i++)g[i]=Math.random()<.3?1:0;gen=0;prev=''};seed();return{next:()=>{const n=new Uint8Array(W*H);let alive=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let c=0;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++)if(dx||dy)c+=g[((y+dy+H)%H)*W+(x+dx+W)%W];const i=y*W+x;n[i]=(c===3||(c===2&&g[i]))?1:0;alive+=n[i]}const k=n.join(''),gk=g.join('');if(alive<4||k===prev||k===gk||++gen>400)seed();else{prev=gk;g=n}return Float32Array.from(g)}}},
+ etoiles:(W,H)=>({next:()=>F(W,H,()=>Math.random()<.045)})
 };
 let animName=store.get('anim','vague');if(!ANIMS[animName])animName='vague';
 let animInst=null,animKey='';const t0=performance.now();
-function animFrame(){const fd=mode==='fd',W=fd?FW:SC,H=fd?FH:SR,A=fd?FH/FW:SR*1.42/SC,k=animName+mode;if(animKey!==k){animKey=k;animInst=ANIMS[animName].make(W,H,A)}return{vals:animInst.next((performance.now()-t0)/1000*speed)}}
+function animFrame(){const fd=mode==='fd',W=fd?FW:SC,H=fd?FH:SR,A=fd?FH/FW:SR*1.42/SC,k=animName+mode;if(animKey!==k){animKey=k;animInst=ANIMS[animName](W,H,A)}return{vals:animInst.next((performance.now()-t0)/1000*speed)}}
 const RAMP=' bvgyor';
 
 /* clock */
-function clockFrame(){const d=new Date(),h=fmt2(d.getHours()),m=fmt2(d.getMinutes());
-if(mode==='fd'){const col=$('blink').checked&&d.getSeconds()%2?' ':':';const b=blank(),t=h+col+m;put(b,t,Math.floor((FW-sw(t,2))/2),0,2);const dt=JOURS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MOIS[d.getMonth()].slice(0,3);put(b,dt,Math.floor((FW-sw(dt))/2),16);return{bits:b}}
-return{lines:[h+':'+m+($('secs').checked?':'+fmt2(d.getSeconds()):''),JOURS[d.getDay()],d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear()]}}
+function clockFrame(){const d=new Date(),h=fmt2(d.getHours()),m=fmt2(d.getMinutes()),D=T('days'),M=T('months');
+if(mode==='fd'){const col=$('blink').checked&&d.getSeconds()%2?' ':':';const b=blank(),t=h+col+m;put(b,t,Math.floor((FW-sw(t,2))/2),0,2);const dt=D[d.getDay()].slice(0,3)+' '+d.getDate()+' '+M[d.getMonth()].slice(0,3);put(b,dt,Math.floor((FW-sw(dt))/2),16);return{bits:b}}
+return{lines:[h+':'+m+($('secs').checked?':'+fmt2(d.getSeconds()):''),D[d.getDay()],T('longDate')(d.getDate(),M[d.getMonth()],d.getFullYear())]}}
 
 /* fetch */
 async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
 
-/* weather */
-const CITIES=[['Paris',48.857,2.352],['Lyon',45.764,4.836],['Marseille',43.296,5.37],['Bordeaux',44.838,-.579],['Lille',50.629,3.057],['Nantes',47.218,-1.554],['Toulouse',43.605,1.444],['Strasbourg',48.573,7.752],['Nice',43.71,7.262],['Bruxelles',50.85,4.35],['Genève',46.204,6.143],['Montréal',45.502,-73.567],['New York',40.713,-74.006],['Tokyo',35.676,139.65]];
-$('city').innerHTML=CITIES.map((c,i)=>'<option value="'+i+'">'+c[0]+'</option>').join('');
-$('city').value=String(Math.min(CITIES.length-1,+store.get('city',0)||0));
+/* weather: [fr name, lat, lon, en name] */
+const CITIES=[['Paris',48.857,2.352],['Lyon',45.764,4.836],['Marseille',43.296,5.37],['Bordeaux',44.838,-.579],['Lille',50.629,3.057],['Nantes',47.218,-1.554],['Toulouse',43.605,1.444],['Strasbourg',48.573,7.752],['Nice',43.71,7.262],['Bruxelles',50.85,4.35,'Brussels'],['Genève',46.204,6.143,'Geneva'],['Montréal',45.502,-73.567,'Montreal'],['New York',40.713,-74.006],['Londres',51.507,-.128,'London'],['Tokyo',35.676,139.65]];
+const cname=c=>LANG==='en'&&c[3]?c[3]:c[0];
+function paintCities(){const v=$('city').value;$('city').innerHTML=CITIES.map((c,i)=>'<option value="'+i+'">'+cname(c)+'</option>').join('');$('city').value=v||String(Math.min(CITIES.length-1,+store.get('city',0)||0))}
 let met=null,metT=0,metErr=false;
-const wdesc=c=>c===0?'CIEL CLAIR':c===1?'PEU NUAGEUX':c===2?'NUAGEUX':c===3?'COUVERT':c<50?'BROUILLARD':c<60?'BRUINE':c<70?'PLUIE':c<80?'NEIGE':c<83?'AVERSES':c<90?'NEIGE':'ORAGE';
-async function loadMeteo(force){const c=CITIES[$('city').value];if(!force&&met&&met.city===c[0]&&Date.now()-metT<6e5)return;metErr=false;try{const j=await getJSON('https://api.open-meteo.com/v1/forecast?latitude='+c[1]+'&longitude='+c[2]+'&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1');met={city:c[0],t:Math.round(j.current.temperature_2m),code:j.current.weather_code,wind:Math.round(j.current.wind_speed_10m),mn:Math.round(j.daily.temperature_2m_min[0]),mx:Math.round(j.daily.temperature_2m_max[0])};metT=Date.now();status('Météo en direct (Open-Meteo).')}catch(e){met=null;metErr=true;status('Météo indisponible : la page ne peut pas joindre Open-Meteo ici. Ouvre le fichier HTML dans ton navigateur pour le direct.')}if(cur==='meteo')refresh()}
-function meteoFrame(){const c=CITIES[$('city').value][0];if(!met||met.city!==c)return{lines:[c,metErr?'HORS LIGNE':'CHARGEMENT...']};const d=wdesc(met.code);return mode==='fd'?{lines:[c+' '+met.t+'°',d,met.mn+'° / '+met.mx+'°']}:{lines:['METEO '+c,met.t+'° '+d,'MIN '+met.mn+'° MAX '+met.mx+'°','VENT '+met.wind+' KM/H']}}
+const wdesc=c=>{const S=T('sky');return c===0?S[0]:c===1?S[1]:c===2?S[2]:c===3?S[3]:c<50?S[4]:c<60?S[5]:c<70?S[6]:c<80?S[7]:c<83?S[8]:c<90?S[7]:S[9]};
+async function loadMeteo(force){const i=+$('city').value,c=CITIES[i];if(!force&&met&&met.i===i&&Date.now()-metT<6e5)return;metErr=false;try{const j=await getJSON('https://api.open-meteo.com/v1/forecast?latitude='+c[1]+'&longitude='+c[2]+'&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1');met={i,t:Math.round(j.current.temperature_2m),code:j.current.weather_code,wind:Math.round(j.current.wind_speed_10m),mn:Math.round(j.daily.temperature_2m_min[0]),mx:Math.round(j.daily.temperature_2m_max[0])};metT=Date.now();status(T('metLive'))}catch(e){met=null;metErr=true;status(T('metOff'))}if(cur==='meteo')refresh()}
+function meteoFrame(){const i=+$('city').value,c=cname(CITIES[i]);if(!met||met.i!==i)return{lines:[c,metErr?T('off'):T('load')]};const d=wdesc(met.code);return{lines:mode==='fd'?[c+' '+met.t+'°',d,met.mn+'° / '+met.mx+'°']:T('metSF')(c,met.t,d,met.mn,met.mx,met.wind)}}
 
 /* NASA */
 const SNAP={date:'2026-10-16',list:[{n:'(2000 SZ162)',d:21,km:7.62e6,h:false},{n:'(2020 QG3)',d:339,km:8.24e6,h:true},{n:'(2015 XN128)',d:69,km:59.5e6,h:false},{n:'(2015 HH10)',d:1381,km:64.9e6,h:false}]};
@@ -249,97 +359,146 @@ if(force||Date.now()-nasaT>36e5){nasaT=Date.now();const day=today();const [a,n]=
 apod=a.status==='fulfilled'&&a.value.title?{t:a.value.title,d:a.value.date}:null;
 if(n.status==='fulfilled'){const list=Object.values(n.value.near_earth_objects||{}).flat().map(o=>({n:o.name,d:Math.round(o.estimated_diameter.meters.estimated_diameter_max),km:+o.close_approach_data[0].miss_distance.kilometers,h:o.is_potentially_hazardous_asteroid}));neo={date:day,list};neoLive=true}else{neo=SNAP;neoLive=false}}
 await loadIss();
-status(neoLive?'NASA en direct'+(iss?' · ISS en direct.':'.'):'NASA hors ligne ici : astéroïdes du 16/10/2026 (copie de secours).'+(iss?'':' ISS indisponible.'));
+status(T('nasaSt')(neoLive,!!iss));
 if(cur==='nasa')refresh()}
 setInterval(()=>{if(cur==='nasa')loadIss()},15000);
 function nasaPages(){const P=[],fd=mode==='fd';
-if(apod)P.push(fd?['APOD '+apod.d.slice(8)+'/'+apod.d.slice(5,7),apod.t]:['NASA - IMAGE DU JOUR',apod.d.split('-').reverse().join('/'),apod.t]);
-if(neo){const L=[...neo.list].sort((a,b)=>a.km-b.km),hz=L.filter(o=>o.h).length,dt=neo.date.slice(8)+'/'+neo.date.slice(5,7);
-P.push(fd?['ASTEROIDES',L.length+' LE '+dt,hz+' A SURVEILLER']:['NASA - ASTEROIDES',L.length+' PASSAGES LE '+dt,hz+' POTENTIELLEMENT','DANGEREUX']);
-if(L[0]){const nm=L[0].n.replace(/[()]/g,''),km=(L[0].km/1e6).toFixed(1);P.push(fd?['PLUS PROCHE',nm,km+' M KM']:['ASTEROIDE LE PLUS PROCHE',nm,km+' MILLIONS DE KM','ENV. '+L[0].d+' M DE LARGE'])}}
-if(iss)P.push(fd?['ISS','LAT '+iss.lat.toFixed(1),'LON '+iss.lon.toFixed(1)]:['STATION SPATIALE','INTERNATIONALE','LAT '+iss.lat.toFixed(2)+' LON '+iss.lon.toFixed(2),'ALT '+iss.alt+' KM',iss.v+' KM/H']);
+if(apod)P.push(T('apod')(fd,fd?T('ddmm')(apod.d):apod.d.split('-').reverse().join('/'),apod.t));
+if(neo){const L=[...neo.list].sort((a,b)=>a.km-b.km),hz=L.filter(o=>o.h).length;
+P.push(T('neo')(fd,L.length,hz,T('ddmm')(neo.date)));
+if(L[0])P.push(T('near')(fd,L[0].n.replace(/[()]/g,''),(L[0].km/1e6).toFixed(1),L[0].d))}
+if(iss)P.push(fd?['ISS','LAT '+iss.lat.toFixed(1),'LON '+iss.lon.toFixed(1)]:[...T('issLive'),'LAT '+iss.lat.toFixed(2)+' LON '+iss.lon.toFixed(2),'ALT '+iss.alt+' KM',iss.v+' KM/H']);
 return P}
-function nasaFrame(){const P=nasaPages();return{lines:P.length?P[Math.floor(Date.now()/8000)%P.length]:['NASA','CHARGEMENT...']}}
+function nasaFrame(){const P=nasaPages();return{lines:P.length?P[Math.floor(Date.now()/8000)%P.length]:['NASA',T('load')]}}
 
-/* quotes: [text, author, school p=presocratic s=stoic] */
+/* quotes: [fr, en, author, school p=presocratic s=stoic]; own free translations */
+const AU={her:['Héraclite','Heraclitus'],par:['Parménide','Parmenides'],tha:['Thalès','Thales'],anx:['Anaximandre','Anaximander'],pyt:['Pythagore','Pythagoras'],dem:['Démocrite','Democritus'],xen:['Xénophane','Xenophanes'],emp:['Empédocle','Empedocles'],ana:['Anaxagore','Anaxagoras'],pro:['Protagoras','Protagoras'],epi:['Épictète','Epictetus'],sen:['Sénèque','Seneca'],mar:['Marc Aurèle','Marcus Aurelius'],zen:['Zénon de Citium','Zeno of Citium']};
 const QUOTES=[
-['On ne se baigne jamais deux fois dans le même fleuve.','Héraclite','p'],
-['Tout s\'écoule.','Héraclite','p'],
-['Le caractère d\'un homme est son destin.','Héraclite','p'],
-['La nature aime à se cacher.','Héraclite','p'],
-['Le soleil est nouveau chaque jour.','Héraclite','p'],
-['Le chemin qui monte et celui qui descend sont un seul et même chemin.','Héraclite','p'],
-['Si tu n\'espères pas l\'inespéré, tu ne le trouveras pas.','Héraclite','p'],
-['Les yeux sont des témoins plus exacts que les oreilles.','Héraclite','p'],
-['Penser et être sont une seule et même chose.','Parménide','p'],
-['Tout est plein de dieux.','Thalès','p'],
-['Connais-toi toi-même.','Thalès','p'],
-['Le principe de toutes choses est l\'illimité.','Anaximandre','p'],
-['Tout est nombre.','Pythagore','p'],
-['Rien n\'existe que les atomes et le vide.','Démocrite','p'],
-['Le monde est une scène, la vie un passage : tu viens, tu vois, tu pars.','Démocrite','p'],
-['Si les boeufs avaient des mains, ils peindraient des dieux pareils à des boeufs.','Xénophane','p'],
-['Rien ne naît ni ne meurt : tout n\'est que mélange et séparation.','Empédocle','p'],
-['En toute chose il y a une part de toute chose.','Anaxagore','p'],
-['L\'homme est la mesure de toutes choses.','Protagoras','p'],
-['Il y a ce qui dépend de nous et ce qui ne dépend pas de nous.','Épictète','s'],
-['Ce ne sont pas les choses qui nous troublent, mais l\'opinion que nous en avons.','Épictète','s'],
-['Ne demande pas que les choses arrivent comme tu le veux. Veuille qu\'elles arrivent comme elles arrivent.','Épictète','s'],
-['Nul n\'est libre s\'il n\'est maître de lui-même.','Épictète','s'],
-['Nous souffrons plus souvent en imagination qu\'en réalité.','Sénèque','s'],
-['Ce n\'est pas que nous ayons peu de temps, c\'est que nous en perdons beaucoup.','Sénèque','s'],
-['Pendant qu\'on la remet à plus tard, la vie passe.','Sénèque','s'],
-['Il n\'y a pas de vent favorable pour qui ne sait où il va.','Sénèque','s'],
-['La meilleure façon de se venger est de ne pas ressembler à celui qui t\'a offensé.','Marc Aurèle','s'],
-['Ce qui fait obstacle à l\'action fait avancer l\'action.','Marc Aurèle','s'],
-['Notre vie est ce que nos pensées en font.','Marc Aurèle','s'],
-['Supprime l\'idée « on m\'a fait du tort », et le tort disparaît.','Marc Aurèle','s'],
-['Bientôt tu auras tout oublié, bientôt tous t\'auront oublié.','Marc Aurèle','s'],
-['Nous avons deux oreilles et une bouche pour écouter plus et parler moins.','Zénon de Citium','s'],
-['Vivre en accord avec la nature.','Zénon de Citium','s']
+["On ne se baigne jamais deux fois dans le même fleuve.","You cannot step into the same river twice.",'her','p'],
+["Tout s'écoule.","Everything flows.",'her','p'],
+["Le caractère d'un homme est son destin.","Character is destiny.",'her','p'],
+["La nature aime à se cacher.","Nature loves to hide.",'her','p'],
+["Le soleil est nouveau chaque jour.","The sun is new each day.",'her','p'],
+["Le chemin qui monte et celui qui descend sont un seul et même chemin.","The way up and the way down are one and the same.",'her','p'],
+["Si tu n'espères pas l'inespéré, tu ne le trouveras pas.","If you do not expect the unexpected, you will not find it.",'her','p'],
+["Les yeux sont des témoins plus exacts que les oreilles.","Eyes are more accurate witnesses than ears.",'her','p'],
+["Penser et être sont une seule et même chose.","Thinking and being are one and the same.",'par','p'],
+["Tout est plein de dieux.","All things are full of gods.",'tha','p'],
+["Connais-toi toi-même.","Know thyself.",'tha','p'],
+["Le principe de toutes choses est l'illimité.","The origin of all things is the boundless.",'anx','p'],
+["Tout est nombre.","All is number.",'pyt','p'],
+["Rien n'existe que les atomes et le vide.","Nothing exists but atoms and the void.",'dem','p'],
+["Le monde est une scène, la vie un passage : tu viens, tu vois, tu pars.","The world is a stage, life a passage: you come, you see, you go.",'dem','p'],
+["Si les boeufs avaient des mains, ils peindraient des dieux pareils à des boeufs.","If oxen had hands, they would draw their gods like oxen.",'xen','p'],
+["Rien ne naît ni ne meurt : tout n'est que mélange et séparation.","Nothing is born and nothing dies: there is only mixing and separating.",'emp','p'],
+["En toute chose il y a une part de toute chose.","In everything there is a share of everything.",'ana','p'],
+["L'homme est la mesure de toutes choses.","Man is the measure of all things.",'pro','p'],
+["Il y a ce qui dépend de nous et ce qui ne dépend pas de nous.","Some things are up to us and some are not.",'epi','s'],
+["Ce ne sont pas les choses qui nous troublent, mais l'opinion que nous en avons.","It is not things that trouble us, but our opinions about them.",'epi','s'],
+["Ne demande pas que les choses arrivent comme tu le veux. Veuille qu'elles arrivent comme elles arrivent.","Do not ask for things to happen as you wish. Wish for them to happen as they do.",'epi','s'],
+["Nul n'est libre s'il n'est maître de lui-même.","No one is free who is not master of himself.",'epi','s'],
+["Nous souffrons plus souvent en imagination qu'en réalité.","We suffer more often in imagination than in reality.",'sen','s'],
+["Ce n'est pas que nous ayons peu de temps, c'est que nous en perdons beaucoup.","It is not that we have little time, but that we waste much of it.",'sen','s'],
+["Pendant qu'on la remet à plus tard, la vie passe.","While we put it off, life runs by.",'sen','s'],
+["Il n'y a pas de vent favorable pour qui ne sait où il va.","No wind is favourable to one who does not know where he is going.",'sen','s'],
+["La meilleure façon de se venger est de ne pas ressembler à celui qui t'a offensé.","The best revenge is not to be like the one who wronged you.",'mar','s'],
+["Ce qui fait obstacle à l'action fait avancer l'action.","What stands in the way of action moves action forward.",'mar','s'],
+["Notre vie est ce que nos pensées en font.","Our life is what our thoughts make of it.",'mar','s'],
+["Supprime l'idée « on m'a fait du tort », et le tort disparaît.","Drop the thought 'I have been wronged', and the wrong is gone.",'mar','s'],
+["Bientôt tu auras tout oublié, bientôt tous t'auront oublié.","Soon you will have forgotten everything; soon everyone will have forgotten you.",'mar','s'],
+["Nous avons deux oreilles et une bouche pour écouter plus et parler moins.","We have two ears and one mouth so that we may listen more and speak less.",'zen','s'],
+["Vivre en accord avec la nature.","Live in agreement with nature.",'zen','s']
 ];
 let qi=-1,qT=0;
-function qPool(){const p=$('qP').checked,s=$('qS').checked;const ids=QUOTES.map((q,i)=>i).filter(i=>(p&&QUOTES[i][2]==='p')||(s&&QUOTES[i][2]==='s'));return ids.length?ids:QUOTES.map((q,i)=>i)}
-function qNext(){const ids=qPool().filter(i=>i!==qi);qi=ids[Math.floor(Math.random()*ids.length)]??qi;qT=Date.now();const q=QUOTES[qi];$('qNow').textContent='« '+q[0]+' » ('+q[1]+')'}
-function qPages(){const q=QUOTES[qi],fd=mode==='fd',cols=fd?14:22,per=fd?3:5;const L=wrap(q[0],cols,99),au=norm(fd?q[1].replace(/ de .*/,''):'- '+q[1]);const P=[];for(let i=0;i<L.length;i+=per)P.push(L.slice(i,i+per));const last=P[P.length-1];if(fd){if(last.length<3)last.push(au);else P.push([au])}else{if(last.length<5)last.push('');last.push(au)}return P}
+const L1=()=>LANG==='en'?1:0,qText=q=>q[L1()],qAu=q=>AU[q[2]][L1()];
+function qPool(){const p=$('qP').checked,s=$('qS').checked;const ids=QUOTES.map((q,i)=>i).filter(i=>(p&&QUOTES[i][3]==='p')||(s&&QUOTES[i][3]==='s'));return ids.length?ids:QUOTES.map((q,i)=>i)}
+function paintQ(){if(qi<0)return;const q=QUOTES[qi];$('qNow').textContent=(LANG==='fr'?'« '+qText(q)+' »':'“'+qText(q)+'”')+' ('+qAu(q)+')'}
+function qNext(){const ids=qPool().filter(i=>i!==qi);qi=ids[Math.floor(Math.random()*ids.length)]??qi;qT=Date.now();paintQ()}
+function shortAu(n){let s=n.replace(/ (de|of) .*/,'');if(s.length>14){const w=s.split(' ');s=w[0][0]+'. '+w[w.length-1]}return norm(s)}
+function qPages(){const q=QUOTES[qi],fd=mode==='fd',cols=fd?14:22,per=fd?3:5;const L=wrap(qText(q),cols,99),au=fd?shortAu(qAu(q)):norm('- '+qAu(q));const P=[];for(let i=0;i<L.length;i+=per)P.push(L.slice(i,i+per));const last=P[P.length-1];if(fd){if(last.length<3)last.push(au);else P.push([au])}else{if(last.length<5)last.push('');last.push(au)}return P}
 function quoteFrame(){if(qi<0)qNext();const pd=mode==='fd'?4500:7000;let P=qPages();if(Date.now()-qT>=Math.max((+$('qSec').value||40)*1000,P.length*pd+2000)){qNext();P=qPages()}return{lines:P[Math.min(P.length-1,Math.floor((Date.now()-qT)/pd))]}}
+
+/* ISS passes */
+const D2R=Math.PI/180,R2D=180/Math.PI,SAT=window.satellite;
+const TLE0=['1 25544U 98067A   26350.35357959  .00004895  00000+0  94037-4 0  9994','2 25544  51.6313 118.5015 0007032 134.3916 225.7650 15.49892512599995'];
+const OBS=[['Montlhéry',48.639,2.272],...CITIES];
+const dir=a=>T('dir')[Math.round(a/45)%8],dirL=a=>T('dirL')[Math.round(a/45)%8];
+let tle=store.get('tle',null)||TLE0,rec=null,PASS=[],passT=0,obsG=null,akey=store.get('alerted',0),testP=null,wasAlert=false;
+function sunEci(t){const n=t/864e5+2440587.5-2451545,g=(357.528+.9856003*n)*D2R,lam=(280.46+.9856474*n+1.915*Math.sin(g)+.02*Math.sin(2*g))*D2R,e=(23.439-4e-7*n)*D2R,R=(1.00014-.01671*Math.cos(g)-.00014*Math.cos(2*g))*149597870.7;return{x:R*Math.cos(lam),y:R*Math.cos(e)*Math.sin(lam),z:R*Math.sin(e)*Math.sin(lam)}}
+function look(t){const d=new Date(t),pv=SAT.propagate(rec,d);if(!pv||!pv.position)return null;const gm=SAT.gstime(d),la=SAT.ecfToLookAngles(obsG,SAT.eciToEcf(pv.position,gm)),s=sunEci(t),sl=SAT.ecfToLookAngles(obsG,SAT.eciToEcf(s,gm)),p=pv.position,sn=Math.hypot(s.x,s.y,s.z),dot=(p.x*s.x+p.y*s.y+p.z*s.z)/sn,lit=dot>0||Math.hypot(p.x-dot*s.x/sn,p.y-dot*s.y/sn,p.z-dot*s.z/sn)>6371;return{el:la.elevation*R2D,az:(la.azimuth*R2D+360)%360,sun:sl.elevation*R2D,lit}}
+function findPasses(t0,hours){const out=[],end=t0+hours*36e5,el=t=>{const l=look(t);return l?l.el:-90};let t=t0;if(el(t)>0){while(el(t-30e3)>0&&t0-t<20*6e4)t-=30e3;t-=60e3}let prev=el(t);
+for(;t<end;t+=60e3){const e=el(t+60e3);if(prev<=0&&e>0){let a=t,b=t+60e3;while(b-a>1e3){const m=(a+b)/2;if(el(m)>0)b=m;else a=m}const s=b;let c=s,best=null,first=null,lastL=null,vis=false;for(let k=0;k<200;k++){const l=look(c);if(!l||l.el<0)break;if(!first)first=l;lastL=l;if(!best||l.el>best.el)best={el:l.el,az:l.az,t:c};if(l.el>10&&l.lit&&l.sun<-6)vis=true;c+=10e3}
+let a2=c-10e3,b2=c;while(b2-a2>1e3){const m=(a2+b2)/2;if(el(m)>0)a2=m;else b2=m}
+if(best&&best.el>=10)out.push({start:s,end:a2,max:best.el,azS:first.az,azM:best.az,azE:lastL.az,vis});t=c-60e3;prev=-1;continue}prev=e}return out}
+function obsSet(){const la=+$('obsLat').value,lo=+$('obsLon').value;if(!isFinite(la)||!isFinite(lo)||Math.abs(la)>90||Math.abs(lo)>180)return false;obsG={latitude:la*D2R,longitude:lo*D2R,height:.1};return true}
+function compute(){if(!SAT){$('issInfo').textContent=T('issNoLib');return}if(!obsSet()){$('issInfo').textContent=T('issBad');return}try{rec=SAT.twoline2satrec(tle[0],tle[1])}catch(e){rec=null;return}PASS=findPasses(Date.now(),72);passT=Date.now();paintPasses();if(cur==='iss')refresh()}
+const rel=()=>PASS.filter(p=>p.max>=(+$('alMin').value||10)&&(!$('alVis').checked||p.vis));
+const fdt=t=>new Date(t).toLocaleString(T('locale'),{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const fhm=t=>new Date(t).toLocaleTimeString(T('locale'),{hour:'2-digit',minute:'2-digit'});
+function paintPasses(){if(!passT)return;const now=Date.now(),R=rel().filter(p=>p.end>now);const ep=parseInt(tle[0].slice(18,20),10),ed=parseFloat(tle[0].slice(20,32));const epoch=new Date(Date.UTC(2000+ep,0,1)+(ed-1)*864e5);
+$('issInfo').textContent=T('issInfo')(R.length,epoch.toLocaleDateString(T('locale')));
+$('passes').innerHTML=R.slice(0,15).map((p,i)=>'<li'+(i?'':' class="next"')+'><b>'+fdt(p.start)+'</b><span>'+fhm(p.start)+' → '+fhm(p.end)+' · '+Math.round((p.end-p.start)/6e4)+' min</span><span>max '+Math.round(p.max)+'° · '+dir(p.azS)+' → '+dir(p.azE)+(p.vis?' · <span class="vis">'+T('vis')+'</span>':'')+'</span></li>').join('')}
+async function loadTle(){let L=null;try{const r=await fetch('https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE');const tx=await r.text();const a=tx.split(/\r?\n/).map(s=>s.trim()),l1=a.find(s=>s.startsWith('1 25544')),l2=a.find(s=>s.startsWith('2 25544'));if(l1&&l2)L=[l1,l2]}catch(e){}
+if(!L)try{const j=await getJSON('https://api.wheretheiss.at/v1/satellites/25544/tles?format=json');if(j.line1)L=[j.line1,j.line2]}catch(e){}
+if(L){tle=L;store.set('tle',L)}compute()}
+function curAlert(){const now=Date.now();if(testP&&now<testP.end)return testP;if(!$('alOn').checked||!rec)return null;const lead=(+$('alLead').value||5)*6e4;const p=rel().find(p=>p.end>now);return p&&now>=p.start-lead?p:null}
+function alertFrame(p){const now=Date.now(),fd=mode==='fd',mx=Math.round(p.max)+'°',v=p.vis?T('visB'):T('novisB');if(now<p.start){const m=Math.max(1,Math.ceil((p.start-now)/6e4));return{lines:T('soon')(fd,m,dir(p.azS),dirL(p.azS),mx,v)}}
+const l=p.test?{el:p.max,az:p.azM}:(look(now)||{el:0,az:p.azM}),h=Math.max(0,Math.round(l.el))+'°';return{lines:T('now')(fd,dir(l.az),dirL(l.az),h,dir(p.azE),dirL(p.azE),p.vis?T('visB'):'')}}
+function chime(){ensureAudio();if(!soundOn||!ac||ac.state!=='running')return;[880,1175,1568,1175,1568].forEach((f,i)=>{try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.22;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35*Math.max(vol,.2),t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.65)}catch(e){}})}
+function notify(p){try{if('Notification' in window&&Notification.permission==='granted'){const m=Math.max(0,Math.round((p.start-Date.now())/6e4));new Notification(T('nTitle')(m),{body:T('nBody')(dirL(p.azS).toLowerCase(),Math.round(p.max),p.vis)})}}catch(e){}}
+function issFrame(){if(!rec)return{lines:['ISS',T('calc')]};const p=rel().find(p=>p.end>Date.now());if(!p)return{lines:T('noPass')};const d=new Date(p.start),hm=fmt2(d.getHours())+':'+fmt2(d.getMinutes()),j=T('days')[d.getDay()];return{lines:T('next')(mode==='fd',j,d.getDate(),hm,Math.round(p.max)+'°',dir(p.azM),dirL(p.azS),dirL(p.azE),p.vis?T('visB'):T('novisB'))}}
 
 /* sources */
 const SRC={
- text:{n:'Texte',every:()=>1e12,frame:()=>({lines:[$('tx').value||' ']})},
- clock:{n:'Horloge',every:()=>1000,frame:clockFrame},
- meteo:{n:'Météo',every:()=>5000,frame:meteoFrame,enter:()=>loadMeteo()},
- nasa:{n:'NASA',every:()=>1000,frame:nasaFrame,enter:()=>loadNasa()},
- quote:{n:'Citations',every:()=>500,frame:quoteFrame,enter:()=>{qNext()}},
- anim:{n:'Animations',every:()=>mode==='fd'?Math.max(50,120/speed):2600,frame:animFrame}
+ text:{every:()=>1e12,frame:()=>({lines:[$('tx').value||' ']})},
+ clock:{every:()=>1000,frame:clockFrame},
+ meteo:{every:()=>5000,frame:meteoFrame,enter:()=>loadMeteo()},
+ nasa:{every:()=>1000,frame:nasaFrame,enter:()=>loadNasa()},
+ iss:{every:()=>5000,frame:issFrame},
+ quote:{every:()=>500,frame:quoteFrame,enter:()=>{qNext()}},
+ anim:{every:()=>mode==='fd'?Math.max(50,120/speed):2600,frame:animFrame}
 };
 let cur=store.get('src','text');if(!SRC[cur])cur='text';
 let last=0;
 function show(fr){if(mode==='fd'){fdSet(fr.bits||(fr.vals?fr.vals.map(v=>v>.5?1:0):linesBits(fr.lines)))}else{const dk=DOTS[dotName][1];sfSet(fr.cells||(fr.vals?Array.from(fr.vals,v=>v>=1?dk:v<=0?' ':RAMP[Math.min(RAMP.length-1,Math.floor(v*RAMP.length))]):linesCells(fr.lines)))}}
-function refresh(){last=performance.now();show(SRC[cur].frame())}
-setInterval(()=>{if(performance.now()-last>=SRC[cur].every())refresh()},50);
+function refresh(){last=performance.now();const a=curAlert();wasAlert=!!a;if(a){if(akey!==a.start){akey=a.start;if(!a.test)store.set('alerted',a.start);chime();notify(a)}show(alertFrame(a));return}show(SRC[cur].frame())}
+setInterval(()=>{const a=!!curAlert();if(a!==wasAlert||performance.now()-last>=(a?1000:SRC[cur].every()))refresh()},100);
+setInterval(()=>{if(SAT&&Date.now()-passT>18e5)compute();else paintPasses()},60000);
+setInterval(loadTle,12*36e5);
 
 /* tabs */
 const TABS=[...Object.keys(SRC),'rot'];
-$('tabs').innerHTML=TABS.map(k=>'<button class="tab" role="tab" data-t="'+k+'">'+(k==='rot'?'Rotation':SRC[k].n)+'</button>').join('');
 let panel=cur;
+function paintTabs(){$('tabs').innerHTML=TABS.map(k=>'<button class="tab" role="tab" data-t="'+k+'">'+T('t_'+k)+'</button>').join('');paint()}
 function paint(){document.querySelectorAll('.tab').forEach(b=>{b.setAttribute('aria-selected',b.dataset.t===panel);if(b.dataset.t===cur)b.dataset.live='';else delete b.dataset.live});document.querySelectorAll('.pn').forEach(p=>p.classList.toggle('on',p.dataset.p===panel))}
 function go(name){cur=name;store.set('src',name);if(SRC[name].enter)SRC[name].enter();refresh();paint()}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;panel=b.dataset.t;if(panel!=='rot')go(panel);else paint()});
 
 /* text */
-const PRE=['BONJOUR','CAFE PRET','ON EST OUVERT','BON ANNIVERSAIRE','JOYEUX NOEL','BONNE ANNEE 2027'];
-$('pre').innerHTML=PRE.map(p=>'<button class="btn" data-x="'+p+'">'+p.charAt(0)+p.slice(1).toLowerCase()+'</button>').join('');
+function paintPre(){$('pre').innerHTML=T('pre').map(p=>'<button class="btn" data-x="'+p+'">'+p.charAt(0)+p.slice(1).toLowerCase()+'</button>').join('')}
 $('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tx').value=b.dataset.x;store.set('tx',b.dataset.x);go('text')});
-$('tx').value=store.get('tx',$('tx').value);
+$('tx').value=store.get('tx',I[LANG].defText);
 $('txGo').onclick=()=>{store.set('tx',$('tx').value);go('text')};
 $('tx').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('txGo').click()}});
 
 /* weather + nasa controls */
+paintCities();
 $('city').onchange=()=>{store.set('city',$('city').value);go('meteo')};
 $('metGo').onclick=()=>{cur='meteo';loadMeteo(true);go('meteo')};
 $('nasaGo').onclick=()=>{cur='nasa';loadNasa(true);paint()};
 $('blink').onchange=$('secs').onchange=()=>{if(cur==='clock')refresh()};
+
+/* ISS controls */
+function paintObs(){const v=$('obsSel').value;$('obsSel').innerHTML=OBS.map((c,i)=>'<option value="'+i+'">'+cname(c)+'</option>').join('')+'<option value="">'+T('custom')+'</option>';$('obsSel').value=v}
+{paintObs();const o=store.get('obs',{i:'0',lat:48.639,lon:2.272});$('obsSel').value=o.i===''?'':String(o.i);$('obsLat').value=o.lat;$('obsLon').value=o.lon}
+const saveObs=()=>{store.set('obs',{i:$('obsSel').value,lat:+$('obsLat').value,lon:+$('obsLon').value});compute()};
+$('obsSel').onchange=()=>{const v=$('obsSel').value;if(v!==''){const c=OBS[+v];$('obsLat').value=c[1];$('obsLon').value=c[2]}saveObs()};
+$('obsLat').onchange=$('obsLon').onchange=()=>{$('obsSel').value='';saveObs()};
+$('geo').onclick=()=>{try{navigator.geolocation.getCurrentPosition(p=>{$('obsLat').value=p.coords.latitude.toFixed(3);$('obsLon').value=p.coords.longitude.toFixed(3);$('obsSel').value='';saveObs()},()=>status(T('geoNo')),{timeout:10000})}catch(e){status(T('geoNo'))}};
+for(const id of ['alOn','alVis']){$(id).checked=store.get(id,$(id).checked);$(id).onchange=()=>{store.set(id,$(id).checked);paintPasses();refresh()}}
+for(const id of ['alLead','alMin']){$(id).value=store.get(id,$(id).value);$(id).onchange=()=>{store.set(id,$(id).value);paintPasses();refresh()}}
+$('notif').onclick=async()=>{try{const r=await Notification.requestPermission();status(r==='granted'?T('notOk'):T('notNo'))}catch(e){status(T('notNa'))}};
+$('alTest').onclick=()=>{ensureAudio();const n=Date.now();testP={test:true,start:n+8000,end:n+20000,max:62,azS:225,azM:180,azE:45,vis:true};refresh()};
 
 /* quotes controls */
 $('qGo').onclick=()=>go('quote');
@@ -348,30 +507,40 @@ $('qP').checked=store.get('qP',true);$('qS').checked=store.get('qS',true);
 $('qSec').value=store.get('qSec',40);$('qSec').onchange=()=>store.set('qSec',+$('qSec').value||40);
 
 /* anims */
-function paintAnims(){$('anims').innerHTML=Object.entries(ANIMS).map(([k,a])=>'<button class="btn" data-a="'+k+'" aria-pressed="'+(k===animName)+'">'+a.n+'</button>').join('')}
-paintAnims();
+function paintAnims(){$('anims').innerHTML=Object.keys(ANIMS).map(k=>'<button class="btn" data-a="'+k+'" aria-pressed="'+(k===animName)+'">'+T('anims')[k]+'</button>').join('')}
 $('anims').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;animName=b.dataset.a;store.set('anim',animName);animKey='';paintAnims();go('anim')});
 
 /* rotation */
-$('rotList').innerHTML=Object.entries(SRC).map(([k,s])=>'<label class="ck"><input type="checkbox" name="rot" value="'+k+'"'+(k!=='text'?' checked':'')+'> '+s.n+'</label>').join('');
 let rotTimer=0;
-$('rotGo').onclick=()=>{if(rotTimer){clearInterval(rotTimer);rotTimer=0;$('rotGo').textContent='Lancer la rotation';return}const list=[...document.querySelectorAll('[name=rot]:checked')].map(e=>e.value);if(!list.length)return;let i=0;go(list[0]);rotTimer=setInterval(()=>{i=(i+1)%list.length;go(list[i])},Math.max(5,+$('rotS').value||20)*1000);$('rotGo').textContent='Arrêter la rotation'};
+function paintRot(){const on=new Set([...document.querySelectorAll('[name=rot]')].length?[...document.querySelectorAll('[name=rot]:checked')].map(e=>e.value):Object.keys(SRC).filter(k=>k!=='text'));$('rotList').innerHTML=Object.keys(SRC).map(k=>'<label class="ck"><input type="checkbox" name="rot" value="'+k+'"'+(on.has(k)?' checked':'')+'> '+T('t_'+k)+'</label>').join('');$('rotGo').textContent=rotTimer?T('rotStop'):T('rotGo')}
+$('rotGo').onclick=()=>{if(rotTimer){clearInterval(rotTimer);rotTimer=0;paintRot();return}const list=[...document.querySelectorAll('[name=rot]:checked')].map(e=>e.value);if(!list.length)return;let i=0;go(list[0]);rotTimer=setInterval(()=>{i=(i+1)%list.length;go(list[i])},Math.max(5,+$('rotS').value||20)*1000);paintRot()};
 
 /* mode + settings */
 function setMode(m){mode=m;store.set('mode',m);$('mFD').setAttribute('aria-pressed',m==='fd');$('mSF').setAttribute('aria-pressed',m==='sf');fdTo.fill(0);fdAn.fill(0);sCur.fill(0);sTgt.fill(0);sFl.fill(0);animKey='';size();refresh()}
 $('mFD').onclick=()=>setMode('fd');$('mSF').onclick=()=>setMode('sf');
-function paintSnd(){$('snd').setAttribute('aria-pressed',soundOn);$('snd').textContent=soundOn?'Son activé':'Son coupé'}
-$('snd').onclick=()=>{soundOn=!soundOn;store.set('snd',soundOn);paintSnd()};paintSnd();
-$('fs').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():$('hs').requestFullscreen();if(p&&p.catch)p.catch(()=>status('Le plein écran est bloqué ici.'))}catch(e){status('Le plein écran est bloqué ici.')}};
+function paintSnd(){$('snd').setAttribute('aria-pressed',soundOn);$('snd').textContent=soundOn?T('sndOn'):T('sndOff')}
+$('snd').onclick=()=>{soundOn=!soundOn;store.set('snd',soundOn);paintSnd()};
+$('fs').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():$('hs').requestFullscreen();if(p&&p.catch)p.catch(()=>status(T('fsNo')))}catch(e){status(T('fsNo'))}};
 $('dc').value=dotName;$('dc').onchange=()=>{dotName=$('dc').value;store.set('dc',dotName);if(draw(performance.now()))kick();if(mode==='sf'&&cur==='anim')refresh()};
 $('spd').value=speed;$('spd').oninput=()=>{speed=+$('spd').value;store.set('spd',speed)};
 $('vol').value=vol;$('vol').oninput=()=>{vol=+$('vol').value;store.set('vol',vol)};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(mode==='sf')size()});
 
+/* language switch */
+function applyLang(){document.documentElement.lang=LANG;$('lFR').setAttribute('aria-pressed',LANG==='fr');$('lEN').setAttribute('aria-pressed',LANG==='en');
+document.querySelectorAll('[data-i]').forEach(e=>{const v=T(e.dataset.i);if(typeof v==='string')e.textContent=v});
+document.querySelectorAll('[data-ih]').forEach(e=>{e.innerHTML=T(e.dataset.ih)});
+document.querySelectorAll('[data-ia]').forEach(e=>{e.setAttribute('aria-label',T(e.dataset.ia))});
+paintTabs();paintPre();paintAnims();paintRot();paintSnd();paintCities();paintObs();paintQ();paintPasses()}
+function setLang(l){if(l===LANG)return;const old=I[LANG].defText;LANG=l;store.set('lang',l);if($('tx').value===old){$('tx').value=I[l].defText;store.set('tx',$('tx').value)}applyLang();refresh()}
+$('lFR').onclick=()=>setLang('fr');$('lEN').onclick=()=>setLang('en');
+
 /* start */
 $('mFD').setAttribute('aria-pressed',mode==='fd');$('mSF').setAttribute('aria-pressed',mode==='sf');
+applyLang();
 lw=cv.clientWidth;size();
 panel=cur;go(cur);
+loadTle();
 }
 </script>
 </body>
