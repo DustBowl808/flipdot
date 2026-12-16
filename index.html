@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flip dot</title>
+<meta name="claude:search" content="Simulateur de panneau mécanique dans le navigateur, en mode flip dot (grille de pastilles qui basculent) ou split-flap (palettes de lettres façon tableau de gare ou Vestaboard), avec bruit de clac synthétisé. On y affiche du texte libre, une horloge, la météo, des données NASA (astéroïdes, image du jour, ISS) et des animations comme le jeu de la vie ou un plasma. Boîtier noir, points jaunes, plein écran pour une TV.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#131415;--panel:#1c1d1f;--line:#2e3033;--ink:#eceae4;--mute:#a09f99;--acc:#ffd21f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{border:0;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+.btn:hover{box-shadow:inset 0 0 0 1px #5a5c60}
+.btn.pri{background:var(--acc);color:#141414;box-shadow:none}
+.note{color:var(--mute);font-size:14px;margin:8px 0 0}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-top:26px;padding-bottom:16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline}
+header h1{font-size:clamp(36px,6vw,52px);color:var(--acc)}
+header p{margin:0;color:var(--mute)}
+</style>
+<header class="w"><h1>Flip dot</h1><p>Un panneau mécanique dans le navigateur : des points qui basculent ou des palettes qui claquent.</p></header>
+
+<style>
+#hs{background:#090909;border-radius:16px;padding:clamp(10px,2.2vw,24px);box-shadow:inset 0 0 0 1px #2a2a2a,0 24px 60px rgba(0,0,0,.55)}
+#hs:fullscreen{display:grid;place-items:center;border-radius:0;padding:3vw;background:#000}
+#hs:fullscreen #cv{max-width:100%}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.seg{display:inline-flex;background:var(--panel);border-radius:12px;padding:4px;box-shadow:inset 0 0 0 1px var(--line)}
+.seg button{border:0;background:none;padding:0 16px;min-height:40px;border-radius:9px;cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);color:#141414}
+#st{color:var(--mute);font-size:14px;flex:1 1 220px;text-align:end}
+</style>
+<section class="w">
+  <div id="hs"><canvas id="cv" aria-label="Panneau d'affichage"></canvas></div>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Type de panneau"><button id="mFD" aria-pressed="true">Flip dot</button><button id="mSF" aria-pressed="false">Split-flap</button></div>
+    <button class="btn" id="snd" aria-pressed="true">Son activé</button>
+    <button class="btn" id="fs">Plein écran</button>
+    <span id="st">Touchez la page pour activer le son.</span>
+  </div>
+</section>
+
+<style>
+.ctl{margin-top:22px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;padding:10px 14px;min-height:46px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;cursor:pointer;flex:none}
+.tab[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.tab[data-live]::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:8px;vertical-align:middle}
+.pn{padding:18px 0;display:none}
+.pn.on{display:block}
+.pn h2{font-size:26px;margin-bottom:10px}
+textarea,input[type=text],input[type=number],select{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;width:100%}
+textarea{font-family:"Barlow Condensed",sans-serif;font-size:22px;text-transform:uppercase;line-height:1.25}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.row select,.row input{width:auto;flex:1 1 200px;max-width:340px}
+.ck{display:inline-flex;gap:10px;align-items:center;min-height:44px;margin-right:18px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:var(--acc)}
+.anims{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.anims .btn[aria-pressed=true]{background:var(--acc);color:#141414;box-shadow:none}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px;padding:20px 0 8px;border-top:1px solid var(--line)}
+.set label{display:block;font-weight:600;margin-bottom:6px}
+.set input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+</style>
+<section class="w ctl">
+  <div class="tabs" role="tablist" id="tabs"></div>
+
+  <div class="pn" data-p="text">
+    <h2>Texte libre</h2>
+    <textarea id="tx" rows="3" aria-label="Message">ON SE FAIT
+UN FLIP DOT
+ENSEMBLE</textarea>
+    <div class="row" id="pre"></div>
+    <div class="row"><button class="btn pri" id="txGo">Afficher</button><span class="note" style="margin:0">Flip dot : 3 lignes de 14 caractères. Split-flap : 6 lignes de 22. Accents retirés, majuscules seulement.</span></div>
+  </div>
+
+  <div class="pn" data-p="clock">
+    <h2>Horloge</h2>
+    <label class="ck"><input type="checkbox" id="blink" checked> Deux-points qui clignotent (flip dot)</label>
+    <label class="ck"><input type="checkbox" id="secs"> Secondes (split-flap)</label>
+  </div>
+
+  <div class="pn" data-p="meteo">
+    <h2>Météo</h2>
+    <div class="row"><select id="city" aria-label="Ville"></select><button class="btn" id="metGo">Actualiser</button></div>
+    <p class="note">Température, ciel, min/max et vent, via Open-Meteo (sans clé). Mise à jour toutes les 10 minutes.</p>
+  </div>
+
+  <div class="pn" data-p="nasa">
+    <h2>NASA</h2>
+    <div class="row"><input type="text" id="key" value="DEMO_KEY" aria-label="Clé API NASA" autocomplete="off" spellcheck="false"><button class="btn" id="nasaGo">Actualiser</button></div>
+    <p class="note">Défile entre l'image du jour (APOD), les astéroïdes qui passent aujourd'hui, le plus proche, et la position de l'ISS. DEMO_KEY est limitée à 30 appels par heure : une clé gratuite s'obtient sur <a href="https://api.nasa.gov/" target="_blank" rel="noopener">api.nasa.gov</a>.</p>
+  </div>
+
+  <div class="pn" data-p="anim">
+    <h2>Animations</h2>
+    <div class="anims" id="anims"></div>
+  </div>
+
+  <div class="pn" data-p="rot">
+    <h2>Rotation</h2>
+    <div id="rotList"></div>
+    <div class="row"><input type="number" id="rotS" value="20" min="5" max="600" aria-label="Secondes par écran" style="max-width:120px"><span>secondes par écran</span><button class="btn pri" id="rotGo">Lancer la rotation</button></div>
+  </div>
+
+  <div class="set">
+    <div><label for="dc">Couleur des points</label><select id="dc"><option value="jaune">Jaune</option><option value="blanc">Blanc</option><option value="vert">Vert</option><option value="orange">Orange</option></select></div>
+    <div><label for="spd">Vitesse</label><input type="range" id="spd" min="0.4" max="2.5" step="0.1" value="1"></div>
+    <div><label for="vol">Volume</label><input type="range" id="vol" min="0" max="1" step="0.05" value="0.6"></div>
+  </div>
+</section>
+
+<style>footer{padding:20px 20px 40px;color:var(--mute);font-size:14px}</style>
+<footer class="w">Données en direct : Open-Meteo, api.nasa.gov, wheretheiss.at. Quand la page ne peut pas joindre ces services, la NASA bascule sur une copie de secours des astéroïdes du 16/10/2026, signalée sous le panneau.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('flipdot.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('flipdot.'+k,JSON.stringify(v))}catch(e){}}};
+const status=m=>{$('st').textContent=m};
+const fmt2=n=>String(n).padStart(2,'0');
+const JOURS=['DIMANCHE','LUNDI','MARDI','MERCREDI','JEUDI','VENDREDI','SAMEDI'];
+const MOIS=['JANVIER','FEVRIER','MARS','AVRIL','MAI','JUIN','JUILLET','AOUT','SEPTEMBRE','OCTOBRE','NOVEMBRE','DECEMBRE'];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+fmt2(d.getMonth()+1)+'-'+fmt2(d.getDate())};
+
+/* 5x7 font, column bytes, bit 0 = top */
+const FCH=" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ°";
+const FHX="0000000000"+"00005F0000"+"0007000700"+"147F147F14"+"242A7F2A12"+"2313086462"+"3649562050"+"0000070000"+"001C224100"+"0041221C00"+"2A1C7F1C2A"+"08083E0808"+"0050300000"+"0808080808"+"0060600000"+"2010080402"
++"3E5149453E"+"00427F4000"+"7249494946"+"2141494D33"+"1814127F10"+"2745454539"+"3C4A494931"+"4121110907"+"3649494936"+"464949291E"
++"0036360000"+"0056360000"+"0814224100"+"1414141414"+"0041221408"+"0201590906"+"3E415D594E"
++"7C1211127C"+"7F49494936"+"3E41414122"+"7F4141413E"+"7F49494941"+"7F09090901"+"3E41415173"+"7F0808087F"+"00417F4100"+"2040413F01"+"7F08142241"+"7F40404040"+"7F021C027F"+"7F0408107F"+"3E4141413E"+"7F09090906"+"3E4151215E"+"7F09192946"+"2649494932"+"03017F0103"+"3F4040403F"+"1F2040201F"+"3F4038403F"+"6314081463"+"0304780403"+"6151494543"
++"0006090600";
+const FONT={};[...FCH].forEach((c,i)=>{FONT[c]=[0,1,2,3,4].map(j=>parseInt(FHX.substr(i*10+j*2,2),16))});
+
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[œŒ]/g,'OE').replace(/[æÆ]/g,'AE').replace(/[’‘]/g,"'").replace(/[“”«»]/g,'"').toUpperCase();
+function wrap(text,cols,rows){const out=[];for(const para of norm(text).split('\n')){const words=para.split(/\s+/).filter(Boolean);if(!words.length){out.push('');continue}let line='';for(let w of words){while(w.length>cols){if(line){out.push(line);line=''}out.push(w.slice(0,cols));w=w.slice(cols)}if(!w)continue;if(!line)line=w;else if(line.length+1+w.length<=cols)line+=' '+w;else{out.push(line);line=w}}if(line)out.push(line)}while(out.length&&out[out.length-1]==='')out.pop();return out.slice(0,rows)}
+
+/* sound */
+let ac=null,nb=null,soundOn=store.get('snd',true),vol=+store.get('vol',0.6),speed=+store.get('spd',1);
+function ensureAudio(){if(ac)return;try{ac=new(window.AudioContext||window.webkitAudioContext)();const len=Math.floor(ac.sampleRate*.028);nb=ac.createBuffer(1,len,ac.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,4)}catch(e){ac=null}}
+function click(delay,amt,freq){if(!soundOn||!ac||ac.state!=='running'||vol<=0)return;try{const t=ac.currentTime+delay;const s=ac.createBufferSource();s.buffer=nb;s.playbackRate.value=.8+Math.random()*.5;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=freq*(.8+Math.random()*.4);f.Q.value=1.1;const g=ac.createGain();g.gain.value=Math.min(1,amt)*vol;s.connect(f);f.connect(g);g.connect(ac.destination);s.start(t)}catch(e){}}
+document.addEventListener('pointerdown',()=>{ensureAudio();if(ac&&ac.state!=='running')ac.resume().then(()=>{if($('st').textContent.startsWith('Touchez'))status('Son prêt.')}).catch(()=>{})});
+
+/* canvas */
+const cv=$('cv'),ctx=cv.getContext('2d');
+let mode=store.get('mode','fd'),cvW=0,cvH=0,cell=0,sf={pad:0,cw:0,chh:0};
+const DOTS={jaune:['#ffd21f','y'],blanc:['#f2f1ea','w'],vert:['#5be25d','g'],orange:['#ff8a1f','o']};
+let dotName=store.get('dc','jaune');if(!DOTS[dotName])dotName='jaune';
+const OFF='#202020';
+
+/* flip dot */
+const FW=84,FH=24,FN=FW*FH,DUR=110;
+const fdTo=new Uint8Array(FN),fdFrom=new Uint8Array(FN),fdAn=new Uint8Array(FN),fdSt=new Float64Array(FN);
+const blank=()=>new Uint8Array(FN);
+function put(b,s,x0,y0,k=1){let x=x0;for(const c of s){const g=FONT[c]||FONT[' '];for(let cx=0;cx<5;cx++)for(let r=0;r<7;r++)if(g[cx]>>r&1)for(let a=0;a<k;a++)for(let q=0;q<k;q++){const X=x+cx*k+a,Y=y0+r*k+q;if(X>=0&&X<FW&&Y>=0&&Y<FH)b[Y*FW+X]=1}x+=6*k}}
+const sw=(s,k=1)=>s.length*6*k-k;
+function linesBits(lines){const b=blank();const L=wrap(lines.join('\n'),14,3);let y=Math.floor((FH-(L.length*8-1))/2);for(const l of L){put(b,l,Math.floor((FW-sw(l))/2),y);y+=8}return b}
+function fdSet(bits){const now=performance.now(),sweep=5/speed,bk=new Map();for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){const i=y*FW+x,v=bits[i]?1:0;if(v===fdTo[i])continue;fdFrom[i]=fdTo[i];fdTo[i]=v;const d=x*sweep+Math.random()*20;fdSt[i]=now+d;fdAn[i]=1;const k=Math.round(d/14);bk.set(k,(bk.get(k)||0)+1)}for(const [k,n] of bk)click(k*14/1000,.08+Math.min(n,20)*.035,3400);kick()}
+function drawFD(now){ctx.fillStyle='#0b0b0b';ctx.fillRect(0,0,cvW,cvH);const r=cell*.43,col=DOTS[dotName][0];let busy=false;const on=new Path2D(),off=new Path2D(),fl=[];
+for(let i=0;i<FN;i++){const x=(i%FW+.5)*cell,y=((i/FW|0)+.5)*cell;let s=fdTo[i];if(fdAn[i]){const p=(now-fdSt[i])/DUR;if(p>=1)fdAn[i]=0;else{busy=true;if(p<0)s=fdFrom[i];else{fl.push(x,y,p<.5?fdFrom[i]:fdTo[i],Math.abs(Math.cos(Math.PI*p)));continue}}}const P=s?on:off;P.moveTo(x+r,y);P.arc(x,y,r,0,7)}
+ctx.fillStyle=OFF;ctx.fill(off);ctx.fillStyle=col;ctx.fill(on);
+for(let j=0;j<fl.length;j+=4){ctx.beginPath();ctx.ellipse(fl[j],fl[j+1],r,Math.max(r*fl[j+3],.4),0,0,7);ctx.fillStyle=fl[j+2]?col:OFF;ctx.fill()}
+return busy}
+
+/* split-flap */
+const CH=" ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!@#$()-+&=;:'\"%,./?°roygbvw",NC=CH.length,STEP=62;
+const COL={r:'#e03a2f',o:'#f08c1e',y:'#f7c81b',g:'#2fa650',b:'#2a6fd6',v:'#8150c9',w:'#efeee9'};
+const SC=22,SR=6,SN=SC*SR;
+const sCur=new Uint8Array(SN),sTgt=new Uint8Array(SN),sNx=new Uint8Array(SN),sFl=new Uint8Array(SN),sSt=new Float64Array(SN);
+function linesCells(lines){const c=Array(SN).fill(' ');const L=wrap(lines.join('\n'),SC,SR);const y0=Math.floor((SR-L.length)/2);L.forEach((l,j)=>{const x0=Math.floor((SC-l.length)/2);[...l].forEach((ch,k)=>{c[(y0+j)*SC+x0+k]=ch})});return c}
+function sfSet(cells){const now=performance.now();for(let i=0;i<SN;i++){let t=CH.indexOf(cells[i]);if(t<0)t=0;sTgt[i]=t;if(!sFl[i]&&sCur[i]!==t){sFl[i]=1;sNx[i]=(sCur[i]+1)%NC;sSt[i]=now+(i%SC)*22+Math.random()*90}}kick()}
+function tile(ci,x,y,w,h,part,sy){const my=y+h/2;ctx.save();ctx.translate(0,my);ctx.scale(1,Math.max(sy,.001));ctx.translate(0,-my);ctx.beginPath();ctx.rect(x,part===2?my:y,w,part?h/2:h);ctx.clip();const ch=CH[ci],c=COL[ch];ctx.fillStyle=c||'#1e1f21';ctx.fillRect(x,y,w,h);if(!c&&ch!==' '){ctx.fillStyle='#f1efe8';ctx.fillText(ch,x+w/2,my+h*.04)}if(sy<1){ctx.fillStyle='rgba(0,0,0,'+((1-sy)*.45)+')';ctx.fillRect(x,y,w,h)}ctx.restore()}
+function drawSF(now){const {pad,cw,chh}=sf,step=STEP/speed;ctx.fillStyle='#0b0b0b';ctx.fillRect(0,0,cvW,cvH);ctx.font='700 '+(chh*.74)+'px "Barlow Condensed",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';let busy=false,done=0;
+for(let i=0;i<SN;i++){let q=-1;if(sFl[i]){busy=true;q=(now-sSt[i])/step;if(q>=1){sCur[i]=sNx[i];done++;if(sCur[i]!==sTgt[i]){sNx[i]=(sCur[i]+1)%NC;sSt[i]=now;q=0}else{sFl[i]=0;q=-1}}}
+const x=pad+(i%SC)*cw+cw*.06,y=pad+(i/SC|0)*chh+chh*.05,w=cw*.88,h=chh*.9;
+if(q<0)tile(sCur[i],x,y,w,h,0,1);else{tile(sNx[i],x,y,w,h,1,1);tile(sCur[i],x,y,w,h,2,1);if(q<.5)tile(sCur[i],x,y,w,h,1,1-2*q);else tile(sNx[i],x,y,w,h,2,2*q-1)}
+ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(x,y+h/2-.6,w,1.2)}
+if(done)click(0,.15+Math.min(done,30)*.03,1500);return busy}
+
+let raf=0;
+const draw=now=>mode==='fd'?drawFD(now):drawSF(now);
+function loop(now){raf=0;if(draw(now))raf=requestAnimationFrame(loop)}
+function kick(){if(!raf)raf=requestAnimationFrame(loop)}
+function size(){const w=cv.clientWidth||600,dpr=Math.min(window.devicePixelRatio||1,2);cvW=w;if(mode==='fd'){cell=w/FW;cvH=cell*FH}else{const pad=w*.01,cw=(w-2*pad)/SC,chh=cw*1.42;sf={pad,cw,chh};cvH=chh*SR+2*pad}cv.style.height=cvH+'px';cv.width=Math.round(cvW*dpr);cv.height=Math.round(cvH*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(draw(performance.now()))kick()}
+let lw=0;const ro=new ResizeObserver(()=>{const w=cv.clientWidth;if(Math.abs(w-lw)>1){lw=w;size()}});ro.observe($('hs'));
+
+/* animations */
+function F(W,H,f){const a=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)a[y*W+x]=+f(x,y);return a}
+const ANIMS={
+ vague:{n:'Vagues',make:(W,H)=>({next:t=>F(W,H,(x,y)=>Math.abs(y/H-.5-.3*Math.sin(x/W*Math.PI*3+t*2.4))*H<Math.max(.6,H*.08))})},
+ plasma:{n:'Plasma',make:(W,H,A)=>({next:t=>F(W,H,(x,y)=>{const X=x/W*16,Y=y/H*16*A;return(Math.sin(X+t)+Math.sin(Y*1.3+t*1.3)+Math.sin((X+Y)*.7+t*.7)+Math.sin(Math.hypot(X-8,Y-8*A)*1.2-t*1.5))/8+.5})})},
+ spirale:{n:'Spirale',make:(W,H,A)=>({next:t=>F(W,H,(x,y)=>{const X=(x+.5)/W-.5,Y=((y+.5)/H-.5)*A;return Math.sin(Math.atan2(Y,X)*2+Math.hypot(X,Y)*30-t*3)>.3})})},
+ pluie:{n:'Pluie',make:(W,H)=>{const sp=Array.from({length:W},()=>.35+Math.random()*.8),ph=Array.from({length:W},()=>Math.random()*1.5);return{next:t=>F(W,H,(x,y)=>{const hd=((t*sp[x]+ph[x])%1.5)*H;return y<=hd&&y>hd-Math.max(1.2,H*.35)})}}},
+ scanner:{n:'Scanner',make:(W,H)=>({next:t=>{const p=(Math.sin(t*1.6)*.5+.5)*(W-1);return F(W,H,x=>Math.abs(x-p)<Math.max(.6,W*.025))}})},
+ vie:{n:'Jeu de la vie',make:(W,H)=>{let g=new Uint8Array(W*H),prev='',gen=0;const seed=()=>{for(let i=0;i<g.length;i++)g[i]=Math.random()<.3?1:0;gen=0;prev=''};seed();return{next:()=>{const n=new Uint8Array(W*H);let alive=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++){let c=0;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++)if(dx||dy)c+=g[((y+dy+H)%H)*W+(x+dx+W)%W];const i=y*W+x;n[i]=(c===3||(c===2&&g[i]))?1:0;alive+=n[i]}const k=n.join(''),gk=g.join('');if(alive<4||k===prev||k===gk||++gen>400)seed();else{prev=gk;g=n}return Float32Array.from(g)}}}},
+ etoiles:{n:'Étoiles',make:(W,H)=>({next:()=>F(W,H,()=>Math.random()<.045)})}
+};
+let animName=store.get('anim','vague');if(!ANIMS[animName])animName='vague';
+let animInst=null,animKey='';const t0=performance.now();
+function animFrame(){const fd=mode==='fd',W=fd?FW:SC,H=fd?FH:SR,A=fd?FH/FW:SR*1.42/SC,k=animName+mode;if(animKey!==k){animKey=k;animInst=ANIMS[animName].make(W,H,A)}return{vals:animInst.next((performance.now()-t0)/1000*speed)}}
+const RAMP=' bvgyor';
+
+/* clock */
+function clockFrame(){const d=new Date(),h=fmt2(d.getHours()),m=fmt2(d.getMinutes());
+if(mode==='fd'){const col=$('blink').checked&&d.getSeconds()%2?' ':':';const b=blank(),t=h+col+m;put(b,t,Math.floor((FW-sw(t,2))/2),0,2);const dt=JOURS[d.getDay()].slice(0,3)+' '+d.getDate()+' '+MOIS[d.getMonth()].slice(0,3);put(b,dt,Math.floor((FW-sw(dt))/2),16);return{bits:b}}
+return{lines:[h+':'+m+($('secs').checked?':'+fmt2(d.getSeconds()):''),JOURS[d.getDay()],d.getDate()+' '+MOIS[d.getMonth()]+' '+d.getFullYear()]}}
+
+/* fetch */
+async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),7000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+
+/* weather */
+const CITIES=[['Paris',48.857,2.352],['Lyon',45.764,4.836],['Marseille',43.296,5.37],['Bordeaux',44.838,-.579],['Lille',50.629,3.057],['Nantes',47.218,-1.554],['Toulouse',43.605,1.444],['Strasbourg',48.573,7.752],['Nice',43.71,7.262],['Bruxelles',50.85,4.35],['Genève',46.204,6.143],['Montréal',45.502,-73.567],['New York',40.713,-74.006],['Tokyo',35.676,139.65]];
+$('city').innerHTML=CITIES.map((c,i)=>'<option value="'+i+'">'+c[0]+'</option>').join('');
+$('city').value=String(Math.min(CITIES.length-1,+store.get('city',0)||0));
+let met=null,metT=0,metErr=false;
+const wdesc=c=>c===0?'CIEL CLAIR':c===1?'PEU NUAGEUX':c===2?'NUAGEUX':c===3?'COUVERT':c<50?'BROUILLARD':c<60?'BRUINE':c<70?'PLUIE':c<80?'NEIGE':c<83?'AVERSES':c<90?'NEIGE':'ORAGE';
+async function loadMeteo(force){const c=CITIES[$('city').value];if(!force&&met&&met.city===c[0]&&Date.now()-metT<6e5)return;metErr=false;try{const j=await getJSON('https://api.open-meteo.com/v1/forecast?latitude='+c[1]+'&longitude='+c[2]+'&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1');met={city:c[0],t:Math.round(j.current.temperature_2m),code:j.current.weather_code,wind:Math.round(j.current.wind_speed_10m),mn:Math.round(j.daily.temperature_2m_min[0]),mx:Math.round(j.daily.temperature_2m_max[0])};metT=Date.now();status('Météo en direct (Open-Meteo).')}catch(e){met=null;metErr=true;status('Météo indisponible : la page ne peut pas joindre Open-Meteo ici. Ouvre le fichier HTML dans ton navigateur pour le direct.')}if(cur==='meteo')refresh()}
+function meteoFrame(){const c=CITIES[$('city').value][0];if(!met||met.city!==c)return{lines:[c,metErr?'HORS LIGNE':'CHARGEMENT...']};const d=wdesc(met.code);return mode==='fd'?{lines:[c+' '+met.t+'°',d,met.mn+'° / '+met.mx+'°']}:{lines:['METEO '+c,met.t+'° '+d,'MIN '+met.mn+'° MAX '+met.mx+'°','VENT '+met.wind+' KM/H']}}
+
+/* NASA */
+const SNAP={date:'2026-10-16',list:[{n:'(2000 SZ162)',d:21,km:7.62e6,h:false},{n:'(2020 QG3)',d:339,km:8.24e6,h:true},{n:'(2015 XN128)',d:69,km:59.5e6,h:false},{n:'(2015 HH10)',d:1381,km:64.9e6,h:false}]};
+$('key').value=store.get('key','DEMO_KEY');
+let apod=null,neo=null,neoLive=false,iss=null,nasaT=0;
+async function loadIss(){try{const j=await getJSON('https://api.wheretheiss.at/v1/satellites/25544');iss={lat:j.latitude,lon:j.longitude,alt:Math.round(j.altitude),v:Math.round(j.velocity)}}catch(e){iss=null}}
+async function loadNasa(force){const key=$('key').value.trim()||'DEMO_KEY';store.set('key',key);const k=encodeURIComponent(key);
+if(force||Date.now()-nasaT>36e5){nasaT=Date.now();const day=today();const [a,n]=await Promise.allSettled([getJSON('https://api.nasa.gov/planetary/apod?api_key='+k),getJSON('https://api.nasa.gov/neo/rest/v1/feed?start_date='+day+'&end_date='+day+'&api_key='+k)]);
+apod=a.status==='fulfilled'&&a.value.title?{t:a.value.title,d:a.value.date}:null;
+if(n.status==='fulfilled'){const list=Object.values(n.value.near_earth_objects||{}).flat().map(o=>({n:o.name,d:Math.round(o.estimated_diameter.meters.estimated_diameter_max),km:+o.close_approach_data[0].miss_distance.kilometers,h:o.is_potentially_hazardous_asteroid}));neo={date:day,list};neoLive=true}else{neo=SNAP;neoLive=false}}
+await loadIss();
+status(neoLive?'NASA en direct'+(iss?' · ISS en direct.':'.'):'NASA hors ligne ici : astéroïdes du 16/10/2026 (copie de secours).'+(iss?'':' ISS indisponible.'));
+if(cur==='nasa')refresh()}
+setInterval(()=>{if(cur==='nasa')loadIss()},15000);
+function nasaPages(){const P=[],fd=mode==='fd';
+if(apod)P.push(fd?['APOD '+apod.d.slice(8)+'/'+apod.d.slice(5,7),apod.t]:['NASA - IMAGE DU JOUR',apod.d.split('-').reverse().join('/'),apod.t]);
+if(neo){const L=[...neo.list].sort((a,b)=>a.km-b.km),hz=L.filter(o=>o.h).length,dt=neo.date.slice(8)+'/'+neo.date.slice(5,7);
+P.push(fd?['ASTEROIDES',L.length+' LE '+dt,hz+' A SURVEILLER']:['NASA - ASTEROIDES',L.length+' PASSAGES LE '+dt,hz+' POTENTIELLEMENT','DANGEREUX']);
+if(L[0]){const nm=L[0].n.replace(/[()]/g,''),km=(L[0].km/1e6).toFixed(1);P.push(fd?['PLUS PROCHE',nm,km+' M KM']:['ASTEROIDE LE PLUS PROCHE',nm,km+' MILLIONS DE KM','ENV. '+L[0].d+' M DE LARGE'])}}
+if(iss)P.push(fd?['ISS','LAT '+iss.lat.toFixed(1),'LON '+iss.lon.toFixed(1)]:['STATION SPATIALE','INTERNATIONALE','LAT '+iss.lat.toFixed(2)+' LON '+iss.lon.toFixed(2),'ALT '+iss.alt+' KM',iss.v+' KM/H']);
+return P}
+function nasaFrame(){const P=nasaPages();return{lines:P.length?P[Math.floor(Date.now()/8000)%P.length]:['NASA','CHARGEMENT...']}}
+
+/* sources */
+const SRC={
+ text:{n:'Texte',every:()=>1e12,frame:()=>({lines:[$('tx').value||' ']})},
+ clock:{n:'Horloge',every:()=>1000,frame:clockFrame},
+ meteo:{n:'Météo',every:()=>5000,frame:meteoFrame,enter:()=>loadMeteo()},
+ nasa:{n:'NASA',every:()=>1000,frame:nasaFrame,enter:()=>loadNasa()},
+ anim:{n:'Animations',every:()=>mode==='fd'?Math.max(50,120/speed):2600,frame:animFrame}
+};
+let cur=store.get('src','text');if(!SRC[cur])cur='text';
+let last=0;
+function show(fr){if(mode==='fd'){fdSet(fr.bits||(fr.vals?fr.vals.map(v=>v>.5?1:0):linesBits(fr.lines)))}else{const dk=DOTS[dotName][1];sfSet(fr.cells||(fr.vals?Array.from(fr.vals,v=>v>=1?dk:v<=0?' ':RAMP[Math.min(RAMP.length-1,Math.floor(v*RAMP.length))]):linesCells(fr.lines)))}}
+function refresh(){last=performance.now();show(SRC[cur].frame())}
+setInterval(()=>{if(performance.now()-last>=SRC[cur].every())refresh()},50);
+
+/* tabs */
+const TABS=[...Object.keys(SRC),'rot'];
+$('tabs').innerHTML=TABS.map(k=>'<button class="tab" role="tab" data-t="'+k+'">'+(k==='rot'?'Rotation':SRC[k].n)+'</button>').join('');
+let panel=cur;
+function paint(){document.querySelectorAll('.tab').forEach(b=>{b.setAttribute('aria-selected',b.dataset.t===panel);if(b.dataset.t===cur)b.dataset.live='';else delete b.dataset.live});document.querySelectorAll('.pn').forEach(p=>p.classList.toggle('on',p.dataset.p===panel))}
+function go(name){cur=name;store.set('src',name);if(SRC[name].enter)SRC[name].enter();refresh();paint()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;panel=b.dataset.t;if(panel!=='rot')go(panel);else paint()});
+
+/* text */
+const PRE=['BONJOUR','CAFE PRET','ON EST OUVERT','BON ANNIVERSAIRE','JOYEUX NOEL','BONNE ANNEE 2027'];
+$('pre').innerHTML=PRE.map(p=>'<button class="btn" data-x="'+p+'">'+p.charAt(0)+p.slice(1).toLowerCase()+'</button>').join('');
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('tx').value=b.dataset.x;store.set('tx',b.dataset.x);go('text')});
+$('tx').value=store.get('tx',$('tx').value);
+$('txGo').onclick=()=>{store.set('tx',$('tx').value);go('text')};
+$('tx').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('txGo').click()}});
+
+/* weather + nasa controls */
+$('city').onchange=()=>{store.set('city',$('city').value);go('meteo')};
+$('metGo').onclick=()=>{cur='meteo';loadMeteo(true);go('meteo')};
+$('nasaGo').onclick=()=>{cur='nasa';loadNasa(true);paint()};
+$('blink').onchange=$('secs').onchange=()=>{if(cur==='clock')refresh()};
+
+/* anims */
+function paintAnims(){$('anims').innerHTML=Object.entries(ANIMS).map(([k,a])=>'<button class="btn" data-a="'+k+'" aria-pressed="'+(k===animName)+'">'+a.n+'</button>').join('')}
+paintAnims();
+$('anims').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;animName=b.dataset.a;store.set('anim',animName);animKey='';paintAnims();go('anim')});
+
+/* rotation */
+$('rotList').innerHTML=Object.entries(SRC).map(([k,s])=>'<label class="ck"><input type="checkbox" name="rot" value="'+k+'"'+(k!=='text'?' checked':'')+'> '+s.n+'</label>').join('');
+let rotTimer=0;
+$('rotGo').onclick=()=>{if(rotTimer){clearInterval(rotTimer);rotTimer=0;$('rotGo').textContent='Lancer la rotation';return}const list=[...document.querySelectorAll('[name=rot]:checked')].map(e=>e.value);if(!list.length)return;let i=0;go(list[0]);rotTimer=setInterval(()=>{i=(i+1)%list.length;go(list[i])},Math.max(5,+$('rotS').value||20)*1000);$('rotGo').textContent='Arrêter la rotation'};
+
+/* mode + settings */
+function setMode(m){mode=m;store.set('mode',m);$('mFD').setAttribute('aria-pressed',m==='fd');$('mSF').setAttribute('aria-pressed',m==='sf');fdTo.fill(0);fdAn.fill(0);sCur.fill(0);sTgt.fill(0);sFl.fill(0);animKey='';size();refresh()}
+$('mFD').onclick=()=>setMode('fd');$('mSF').onclick=()=>setMode('sf');
+function paintSnd(){$('snd').setAttribute('aria-pressed',soundOn);$('snd').textContent=soundOn?'Son activé':'Son coupé'}
+$('snd').onclick=()=>{soundOn=!soundOn;store.set('snd',soundOn);paintSnd()};paintSnd();
+$('fs').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():$('hs').requestFullscreen();if(p&&p.catch)p.catch(()=>status('Le plein écran est bloqué ici.'))}catch(e){status('Le plein écran est bloqué ici.')}};
+$('dc').value=dotName;$('dc').onchange=()=>{dotName=$('dc').value;store.set('dc',dotName);if(draw(performance.now()))kick();if(mode==='sf'&&cur==='anim')refresh()};
+$('spd').value=speed;$('spd').oninput=()=>{speed=+$('spd').value;store.set('spd',speed)};
+$('vol').value=vol;$('vol').oninput=()=>{vol=+$('vol').value;store.set('vol',vol)};
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(mode==='sf')size()});
+
+/* start */
+$('mFD').setAttribute('aria-pressed',mode==='fd');$('mSF').setAttribute('aria-pressed',mode==='sf');
+lw=cv.clientWidth;size();
+panel=cur;go(cur);
+}
+</script>
+</body>
+</html>
