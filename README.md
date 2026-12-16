@@ -15,6 +15,7 @@ Le bruit de clac est synthétisé en Web Audio (touchez la page pour l'activer).
 - **Horloge** avec date en français
 - **Météo** de plusieurs villes via [Open-Meteo](https://open-meteo.com/) (sans clé)
 - **NASA** : image du jour (APOD), astéroïdes du jour (NeoWs), position de l'ISS ([wheretheiss.at](https://wheretheiss.at/)). Clé `DEMO_KEY` par défaut, limitée à 30 appels/heure ; une clé gratuite s'obtient sur [api.nasa.gov](https://api.nasa.gov/).
+- **Citations** tirées au hasard de philosophes grecs présocratiques (Héraclite, Parménide, Démocrite…) et stoïciens (Épictète, Sénèque, Marc Aurèle…), en traduction libre
 - **Animations** : vagues, plasma, spirale, pluie, scanner, jeu de la vie, étoiles
 - **Rotation** entre les écrans, **plein écran** pour une TV
 

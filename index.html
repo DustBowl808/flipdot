@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Flip dot</title>
-<meta name="claude:search" content="Simulateur de panneau mécanique dans le navigateur, en mode flip dot (grille de pastilles qui basculent) ou split-flap (palettes de lettres façon tableau de gare ou Vestaboard), avec bruit de clac synthétisé. On y affiche du texte libre, une horloge, la météo, des données NASA (astéroïdes, image du jour, ISS) et des animations comme le jeu de la vie ou un plasma. Boîtier noir, points jaunes, plein écran pour une TV.">
+<meta name="claude:search" content="Simulateur de panneau mécanique dans le navigateur, en mode flip dot (grille de pastilles qui basculent) ou split-flap (palettes de lettres façon tableau de gare ou Vestaboard), avec bruit de clac synthétisé. On y affiche du texte libre, une horloge, la météo, des données NASA (astéroïdes, image du jour, ISS), des citations tirées au hasard de philosophes grecs présocratiques et stoïciens, et des animations comme le jeu de la vie ou un plasma. Boîtier noir, points jaunes, plein écran pour une TV.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -103,6 +103,15 @@ ENSEMBLE</textarea>
     <h2>NASA</h2>
     <div class="row"><input type="text" id="key" value="DEMO_KEY" aria-label="Clé API NASA" autocomplete="off" spellcheck="false"><button class="btn" id="nasaGo">Actualiser</button></div>
     <p class="note">Défile entre l'image du jour (APOD), les astéroïdes qui passent aujourd'hui, le plus proche, et la position de l'ISS. DEMO_KEY est limitée à 30 appels par heure : une clé gratuite s'obtient sur <a href="https://api.nasa.gov/" target="_blank" rel="noopener">api.nasa.gov</a>.</p>
+  </div>
+
+  <div class="pn" data-p="quote">
+    <h2>Citations</h2>
+    <label class="ck"><input type="checkbox" id="qP" checked> Présocratiques</label>
+    <label class="ck"><input type="checkbox" id="qS" checked> Stoïciens</label>
+    <div class="row"><input type="number" id="qSec" value="40" min="10" max="900" aria-label="Secondes par citation" style="max-width:120px"><span>secondes par citation</span><button class="btn pri" id="qGo">Une autre</button></div>
+    <p class="note" id="qNow"></p>
+    <p class="note">Tirage au hasard. Les citations longues défilent par pages, l'auteur à la fin. Traductions libres en français.</p>
   </div>
 
   <div class="pn" data-p="anim">
@@ -252,12 +261,56 @@ if(iss)P.push(fd?['ISS','LAT '+iss.lat.toFixed(1),'LON '+iss.lon.toFixed(1)]:['S
 return P}
 function nasaFrame(){const P=nasaPages();return{lines:P.length?P[Math.floor(Date.now()/8000)%P.length]:['NASA','CHARGEMENT...']}}
 
+/* quotes: [text, author, school p=presocratic s=stoic] */
+const QUOTES=[
+['On ne se baigne jamais deux fois dans le même fleuve.','Héraclite','p'],
+['Tout s\'écoule.','Héraclite','p'],
+['Le caractère d\'un homme est son destin.','Héraclite','p'],
+['La nature aime à se cacher.','Héraclite','p'],
+['Le soleil est nouveau chaque jour.','Héraclite','p'],
+['Le chemin qui monte et celui qui descend sont un seul et même chemin.','Héraclite','p'],
+['Si tu n\'espères pas l\'inespéré, tu ne le trouveras pas.','Héraclite','p'],
+['Les yeux sont des témoins plus exacts que les oreilles.','Héraclite','p'],
+['Penser et être sont une seule et même chose.','Parménide','p'],
+['Tout est plein de dieux.','Thalès','p'],
+['Connais-toi toi-même.','Thalès','p'],
+['Le principe de toutes choses est l\'illimité.','Anaximandre','p'],
+['Tout est nombre.','Pythagore','p'],
+['Rien n\'existe que les atomes et le vide.','Démocrite','p'],
+['Le monde est une scène, la vie un passage : tu viens, tu vois, tu pars.','Démocrite','p'],
+['Si les boeufs avaient des mains, ils peindraient des dieux pareils à des boeufs.','Xénophane','p'],
+['Rien ne naît ni ne meurt : tout n\'est que mélange et séparation.','Empédocle','p'],
+['En toute chose il y a une part de toute chose.','Anaxagore','p'],
+['L\'homme est la mesure de toutes choses.','Protagoras','p'],
+['Il y a ce qui dépend de nous et ce qui ne dépend pas de nous.','Épictète','s'],
+['Ce ne sont pas les choses qui nous troublent, mais l\'opinion que nous en avons.','Épictète','s'],
+['Ne demande pas que les choses arrivent comme tu le veux. Veuille qu\'elles arrivent comme elles arrivent.','Épictète','s'],
+['Nul n\'est libre s\'il n\'est maître de lui-même.','Épictète','s'],
+['Nous souffrons plus souvent en imagination qu\'en réalité.','Sénèque','s'],
+['Ce n\'est pas que nous ayons peu de temps, c\'est que nous en perdons beaucoup.','Sénèque','s'],
+['Pendant qu\'on la remet à plus tard, la vie passe.','Sénèque','s'],
+['Il n\'y a pas de vent favorable pour qui ne sait où il va.','Sénèque','s'],
+['La meilleure façon de se venger est de ne pas ressembler à celui qui t\'a offensé.','Marc Aurèle','s'],
+['Ce qui fait obstacle à l\'action fait avancer l\'action.','Marc Aurèle','s'],
+['Notre vie est ce que nos pensées en font.','Marc Aurèle','s'],
+['Supprime l\'idée « on m\'a fait du tort », et le tort disparaît.','Marc Aurèle','s'],
+['Bientôt tu auras tout oublié, bientôt tous t\'auront oublié.','Marc Aurèle','s'],
+['Nous avons deux oreilles et une bouche pour écouter plus et parler moins.','Zénon de Citium','s'],
+['Vivre en accord avec la nature.','Zénon de Citium','s']
+];
+let qi=-1,qT=0;
+function qPool(){const p=$('qP').checked,s=$('qS').checked;const ids=QUOTES.map((q,i)=>i).filter(i=>(p&&QUOTES[i][2]==='p')||(s&&QUOTES[i][2]==='s'));return ids.length?ids:QUOTES.map((q,i)=>i)}
+function qNext(){const ids=qPool().filter(i=>i!==qi);qi=ids[Math.floor(Math.random()*ids.length)]??qi;qT=Date.now();const q=QUOTES[qi];$('qNow').textContent='« '+q[0]+' » ('+q[1]+')'}
+function qPages(){const q=QUOTES[qi],fd=mode==='fd',cols=fd?14:22,per=fd?3:5;const L=wrap(q[0],cols,99),au=norm(fd?q[1].replace(/ de .*/,''):'- '+q[1]);const P=[];for(let i=0;i<L.length;i+=per)P.push(L.slice(i,i+per));const last=P[P.length-1];if(fd){if(last.length<3)last.push(au);else P.push([au])}else{if(last.length<5)last.push('');last.push(au)}return P}
+function quoteFrame(){if(qi<0)qNext();const pd=mode==='fd'?4500:7000;let P=qPages();if(Date.now()-qT>=Math.max((+$('qSec').value||40)*1000,P.length*pd+2000)){qNext();P=qPages()}return{lines:P[Math.min(P.length-1,Math.floor((Date.now()-qT)/pd))]}}
+
 /* sources */
 const SRC={
  text:{n:'Texte',every:()=>1e12,frame:()=>({lines:[$('tx').value||' ']})},
  clock:{n:'Horloge',every:()=>1000,frame:clockFrame},
  meteo:{n:'Météo',every:()=>5000,frame:meteoFrame,enter:()=>loadMeteo()},
  nasa:{n:'NASA',every:()=>1000,frame:nasaFrame,enter:()=>loadNasa()},
+ quote:{n:'Citations',every:()=>500,frame:quoteFrame,enter:()=>{qNext()}},
  anim:{n:'Animations',every:()=>mode==='fd'?Math.max(50,120/speed):2600,frame:animFrame}
 };
 let cur=store.get('src','text');if(!SRC[cur])cur='text';
@@ -287,6 +340,12 @@ $('city').onchange=()=>{store.set('city',$('city').value);go('meteo')};
 $('metGo').onclick=()=>{cur='meteo';loadMeteo(true);go('meteo')};
 $('nasaGo').onclick=()=>{cur='nasa';loadNasa(true);paint()};
 $('blink').onchange=$('secs').onchange=()=>{if(cur==='clock')refresh()};
+
+/* quotes controls */
+$('qGo').onclick=()=>go('quote');
+$('qP').onchange=$('qS').onchange=()=>{store.set('qP',$('qP').checked);store.set('qS',$('qS').checked);if(cur==='quote')go('quote')};
+$('qP').checked=store.get('qP',true);$('qS').checked=store.get('qS',true);
+$('qSec').value=store.get('qSec',40);$('qSec').onchange=()=>store.set('qSec',+$('qSec').value||40);
 
 /* anims */
 function paintAnims(){$('anims').innerHTML=Object.entries(ANIMS).map(([k,a])=>'<button class="btn" data-a="'+k+'" aria-pressed="'+(k===animName)+'">'+a.n+'</button>').join('')}
